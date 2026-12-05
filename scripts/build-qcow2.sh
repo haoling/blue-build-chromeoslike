@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
-# bootc イメージから VM 用の qcow2 を作る(Linux ホスト + podman 用)
+# bootc イメージから VM 用のディスクイメージを作る(Linux / WSL2 + podman 用)
 #
-#   ./scripts/build-qcow2.sh                                 # ghcr.io の最新ビルドから作る
+#   ./scripts/build-qcow2.sh                                 # ghcr.io の最新ビルドから qcow2 を作る
+#   TYPE=vmdk ./scripts/build-qcow2.sh                       # VirtualBox 用に vmdk を作る
 #   ./scripts/build-qcow2.sh localhost/chromeoslike:latest   # ローカルビルドから作る
 #
 # - 作業用ユーザー(wheel 所属)を対話で聞いて、ハッシュ化したパスワードだけを
 #   一時ファイルに書く。一時ファイルは終了時に消す。リポジトリには何も残らない
-# - 出力: ./output/qcow2/disk.qcow2
+# - 出力: ./output/<TYPE>/disk.<TYPE>
 # - 書き込むのは ./output と root の podman ストレージだけ(ディスクやパーティションには触らない)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 IMAGE="${1:-ghcr.io/haoling/chromeoslike:latest}"
 BIB_IMAGE="${BIB_IMAGE:-quay.io/centos-bootc/bootc-image-builder:latest}"
+TYPE="${TYPE:-qcow2}"       # qcow2(virt-manager) / vmdk(VirtualBox) / raw
 ROOTFS="${ROOTFS:-btrfs}"   # Fedora Atomic Desktop は btrfs が標準
 
 for cmd in podman openssl sudo; do
@@ -70,11 +72,11 @@ sudo podman run --rm -it --privileged --pull=newer --net=host \
   -v "$PWD/output":/output \
   -v /var/lib/containers/storage:/var/lib/containers/storage \
   "$BIB_IMAGE" \
-  --type qcow2 \
+  --type "$TYPE" \
   --rootfs "$ROOTFS" \
   --use-librepo=True \
   "$IMAGE"
 
 sudo chown -R "$(id -u):$(id -g)" output
 echo
-echo "できた: $PWD/output/qcow2/disk.qcow2"
+echo "できた: $(ls "$PWD/output/$TYPE"/disk.* 2>/dev/null || echo "$PWD/output/$TYPE/")"

@@ -1,39 +1,47 @@
-# VM でイメージを起動する(virt-manager / UEFI)
+# VM でイメージを起動する
 
-`ghcr.io/haoling/chromeoslike` を VM で動かすまでの手順。ホストは Linux(libvirt + virt-manager)を想定。
+`ghcr.io/haoling/chromeoslike` を VM で動かすまでの手順。メインは **Windows + VirtualBox**。Linux + virt-manager の場合は末尾の付録へ。
 コマンドは 2026-12 時点で確認した情報をもとにしている。確認できていないところは「未確認」と書いてある。
 
-やり方は2つ。最初は **A** がおすすめ(ツールの相性問題がほぼない)。
+やり方は2つ。最初は **A** がおすすめ(Windows だけで完結する)。
 
-| | A. Kinoite の ISO を入れて乗り換え | B. qcow2 を直接作る |
+| | A. Kinoite の ISO を入れて乗り換え | B. ディスクイメージを直接作る |
 |---|---|---|
-| 必要なもの | Fedora Kinoite 45 の ISO | ホストに podman と sudo |
+| 必要なもの | Fedora Kinoite 45 の ISO | Linux 環境(WSL2 など)に podman と sudo |
 | 初回の見た目 | 一度素の Kinoite で起動してから切り替わる | 最初からこのイメージで起動 |
 | 向いている用途 | まず動かす | 「まっさらから入れて初回ログイン」の確認、段階3のローカルビルド確認 |
 
 ---
 
-## 共通: VM の設定
+## 共通: VirtualBox の VM 設定
+
+VirtualBox は 7.2 系の最新を使う(2026-06 時点で 7.2.10 が出ている。それ以降の版は未確認)。
 
 | 項目 | 設定 | メモ |
 |---|---|---|
-| ファームウェア | **UEFI**(OVMF) | 作成時に「インストール前に設定をカスタマイズ」→ 概要 → ファームウェア。作ったあとは変えられない |
-| チップセット | Q35 | |
-| CPU | 4 コア、`host-passthrough` | |
-| メモリ | 4096 MiB | 実機の最小構成(4GB)に寄せる。重ければ 6〜8GB に |
-| ディスク | virtio、40GB 以上 | |
-| ネットワーク | NAT(default)、virtio | |
-| ビデオ | **Virtio** | Plasma(Wayland)は QXL より Virtio が安定。3D アクセラレーションはローカルで Spice + OpenGL を使えるときだけ(任意) |
+| タイプ / バージョン | Linux / Fedora (64-bit) | |
+| **EFI** | **有効**(システム → マザーボード →「EFI を有効化」) | 必須。後から切り替えると起動しなくなるので最初に |
+| セキュアブート | 最初はオフ | Fedora の shim は署名済みなので後で試してもよい |
+| CPU | 4 | |
+| メモリ | 4096 MB | 実機の最小構成(4GB)に寄せる。重ければ 6〜8GB に |
+| ディスク | VDI、可変サイズ、64GB | 仮想ディスクなので Windows のディスクには影響しない |
+| ストレージコントローラー | SATA(AHCI)か NVMe | どちらでも可 |
+| ディスプレイ | グラフィックコントローラー **VMSVGA**、ビデオメモリ 128MB | |
+| 3D アクセラレーション | まずはオフ | オンにすると表示が崩れる報告がある。動いてから試す |
+| ネットワーク | NAT | |
 
-Secure Boot は最初は切っておく(`OVMF_CODE.fd` 系を選ぶ)。Fedora の shim は署名済みなので後で試してもよい。
+注意点:
+
+- Windows で **Hyper-V / WSL2 / メモリ整合性(コア分離)** が有効だと、VirtualBox は Hyper-V 経由で動いて遅くなる(ステータスバーに亀のアイコン)。動くけど重いと感じたらこれを疑う
+- Guest Additions:Fedora のカーネルには VirtualBox 用のドライバ(vboxguest など)が入っている。画面サイズの自動調整やクリップボード共有のためのユーザー側のツール(`virtualbox-guest-additions`)がこのイメージに入っているかは未確認。起動後に `rpm -q virtualbox-guest-additions` で確認する。ChromeOS 風に作り込むのが目的なので、無くても進められる
 
 ---
 
 ## A. Kinoite の ISO を入れて、このイメージに乗り換える
 
 1. Fedora Kinoite 45 の ISO を公式サイトからダウンロード: <https://fedoraproject.org/atomic-desktops/kinoite/download>
-2. virt-manager で「ローカルのインストールメディア」→ ISO を指定 → 上の設定で VM を作ってインストール(ディスクは VM の仮想ディスクだけなので、ホストのディスクには影響しない)
-3. 起動してログインしたら、ターミナル(Konsole)で乗り換え。**1回目は署名なし**(まだ公開鍵とポリシーが入っていないため)
+2. 上の設定で VM を作り、光学ドライブに ISO をセットしてインストール(インストール先は VM の仮想ディスクだけ)
+3. インストールが終わったら ISO を外して再起動。ログインしたらターミナル(Konsole)で乗り換え。**1回目は署名なし**(まだ公開鍵とポリシーが入っていないため)
 
    ```bash
    sudo rpm-ostree rebase ostree-unverified-registry:ghcr.io/haoling/chromeoslike:latest
@@ -54,47 +62,34 @@ Secure Boot は最初は切っておく(`OVMF_CODE.fd` 系を選ぶ)。Fedora �
 
 5. 後述の「確認」へ
 
+ここで VirtualBox のスナップショットを取っておくと、段階1・2の試行錯誤で壊しても戻せる。
+
 ---
 
-## B. qcow2 を直接作って起動する
+## B. ディスクイメージを直接作って起動する
 
-ホストに podman・openssl・sudo が必要。
+`scripts/build-qcow2.sh` は Linux 上の podman で [bootc-image-builder](https://github.com/osbuild/bootc-image-builder) を動かす。Windows では WSL2 の中で動かすことになるけど、**WSL2 の中で privileged コンテナ + ループデバイスがちゃんと動くかは未確認**。うまくいかなければ A でいく。
 
 ```bash
+# WSL2(Fedora か Ubuntu)の中で
 git clone https://github.com/haoling/blue-build-chromeoslike.git
 cd blue-build-chromeoslike
-./scripts/build-qcow2.sh                                 # ghcr.io の最新ビルドから
-# ./scripts/build-qcow2.sh localhost/chromeoslike:latest # 段階3: ローカルビルドから
+TYPE=vmdk ./scripts/build-qcow2.sh                                 # ghcr.io の最新ビルドから
+# TYPE=vmdk ./scripts/build-qcow2.sh localhost/chromeoslike:latest # 段階3: ローカルビルドから
 ```
 
-- 中身は [bootc-image-builder](https://github.com/osbuild/bootc-image-builder) を `sudo podman run` で動かしているだけ。オプション(`--rootfs btrfs`、`--use-librepo=True`)は Universal Blue の image-template と同じ
+- オプション(`--rootfs btrfs`、`--use-librepo=True`)は Universal Blue の image-template と同じ
 - ユーザー名とパスワードを聞かれる。パスワードはハッシュにして一時ファイルに書き、終わったら消す。リポジトリには残らない
 - ディスクサイズは `disk_config/disk.toml`(ルート 40GiB)
-- 出力は `output/qcow2/disk.qcow2`(git 管理外)
+- 出力は `output/vmdk/disk.vmdk`(git 管理外)。Windows 側からは `\\wsl$\<ディストリ名>\...` で見える
 
-> bootc-image-builder は upstream で非推奨になり、`image-builder` CLI に統合中([お知らせ](https://osbuild.org/docs/bootc/deprecation-notice/))。今の `quay.io/centos-bootc/bootc-image-builder` は互換のエントリポイントで動き続ける予定なので、ひとまずこれを使う。動かなくなったら `image-builder build --bootc-ref ... qcow2` に移す(移行後のユーザー設定の渡し方は未確認)
+> bootc-image-builder は upstream で非推奨になり、`image-builder` CLI に統合中([お知らせ](https://osbuild.org/docs/bootc/deprecation-notice/))。今の `quay.io/centos-bootc/bootc-image-builder` は互換のエントリポイントで動き続ける予定なので、ひとまずこれを使う
 
 ### VM を作る
 
-virt-manager なら「既存のディスクイメージをインポート」→ `disk.qcow2` を指定 → 上の設定(UEFI を忘れずに)。
-
-コマンドでやるなら:
-
-```bash
-sudo cp output/qcow2/disk.qcow2 /var/lib/libvirt/images/chromeoslike.qcow2
-sudo virt-install \
-  --name chromeoslike \
-  --memory 4096 --vcpus 4 --cpu host-passthrough \
-  --osinfo detect=on,require=off \
-  --boot uefi \
-  --import \
-  --disk /var/lib/libvirt/images/chromeoslike.qcow2,bus=virtio \
-  --network network=default,model=virtio \
-  --video virtio \
-  --graphics spice \
-  --noautoconsole
-virt-manager --connect qemu:///system --show-domain-console chromeoslike
-```
+1. `disk.vmdk` を Windows 側の VM 用フォルダにコピー
+2. VirtualBox で新規 VM を作るとき、ハードディスクは「既存の仮想ハードディスクファイルを使用する」で `disk.vmdk` を選ぶ
+3. EFI を有効にして、ほかは上の設定どおり
 
 ### 署名検証付きに切り替える
 
@@ -122,8 +117,33 @@ systemctl show -p DefaultTimeoutStopUSec                  # 5s
 
 更新は `sudo rpm-ostree upgrade`(または `sudo bootc upgrade`)、戻すときは `sudo rpm-ostree rollback`。
 
+VM では Intel の HW デコード(VAAPI)と Parsec の本番確認はできない。それは USB SSD での実機テストでやる。
+
 ## 次(段階1・2)
 
 - 見た目の試行錯誤は VM 内でユーザー設定として直接いじる
 - システムデフォルトとして効くかは `sudo bootc usr-overlay` → `./sync.sh`
 - VM で `/etc` を変えたところは `sudo ostree admin config-diff` で洗い出す
+
+---
+
+## 付録: Linux + virt-manager の場合
+
+VM 設定は UEFI(OVMF)、Q35、CPU 4(`host-passthrough`)、メモリ 4096MiB、virtio ディスク 40GB 以上、NAT(virtio)、ビデオ Virtio。手順 A はそのまま使える。手順 B は `TYPE=qcow2`(デフォルト)で作って、次のように取り込む。
+
+```bash
+./scripts/build-qcow2.sh
+sudo cp output/qcow2/disk.qcow2 /var/lib/libvirt/images/chromeoslike.qcow2
+sudo virt-install \
+  --name chromeoslike \
+  --memory 4096 --vcpus 4 --cpu host-passthrough \
+  --osinfo detect=on,require=off \
+  --boot uefi \
+  --import \
+  --disk /var/lib/libvirt/images/chromeoslike.qcow2,bus=virtio \
+  --network network=default,model=virtio \
+  --video virtio \
+  --graphics spice \
+  --noautoconsole
+virt-manager --connect qemu:///system --show-domain-console chromeoslike
+```

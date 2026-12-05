@@ -9,3 +9,5 @@ cosign.private
 /output/
 *.qcow2
 *.raw
+*.vmdk
+*.vdi
