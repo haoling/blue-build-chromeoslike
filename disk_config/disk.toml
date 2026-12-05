@@ -1,0 +1,5 @@
+# bootc-image-builder 用のディスク設定(qcow2 / raw)
+# ユーザーやパスワードはここに書かない。scripts/build-qcow2.sh が実行時に一時ファイルで足す
+[[customizations.filesystem]]
+mountpoint = "/"
+minsize = "40 GiB"

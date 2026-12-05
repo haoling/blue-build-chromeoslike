@@ -8,6 +8,7 @@ Universal Blue の kinoite-main (Fedora 45) をベースにした、ChromeOS 風
 
 ## 開発メモ
 
+- VM で起動する手順: [docs/vm.md](docs/vm.md)(qcow2 は `scripts/build-qcow2.sh`)
 - `sync.sh`: VM で `sudo bootc usr-overlay` したあと、`files/system/` を `/` に反映して plasmashell を再起動する(`DRY_RUN=1 ./sync.sh` で差分だけ確認)
 - ビルドは main へのマージ時・毎日の定期実行・手動実行のみ
 
