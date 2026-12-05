@@ -1,45 +1,50 @@
 ---
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# image will be published to ghcr.io/<user>/<name>
-name: template
-# description will be included in the image's metadata
-description: This is my personal OS image.
+# イメージは ghcr.io/<owner>/<name> に公開される
+name: chromeoslike            # 仮。リポジトリ名/イメージ名が決まったら直す
+description: ChromeOS-like Fedora Kinoite image for LIFEBOOK U938/S
 
-# the base image to build on top of (FROM) and the version tag to use
-base-image: ghcr.io/ublue-os/silverblue-main
-image-version: latest # You can pin to a specific version of Fedora as well
+# ベース:Universal Blue の kinoite-main(素の Kinoite + コーデック・intel-media-driver 等)
+# 素の Kinoite にするなら quay.io/fedora-ostree-desktops/kinoite に差し替える
+base-image: ghcr.io/ublue-os/kinoite-main
+image-version: 45             # Fedora 45 に固定(latest だとメジャー更新で勝手に上がる)
 
-# module configuration, executed in order
-# you can include multiple instances of the same module
 modules:
+  # --- パッケージ(レイヤリング) ---
+  # Fcitx5 をレイヤリングで入れるかは未決。入れるならコメントを外す
+  # (ublue main は fcitx5 を同梱しない方針になっている)
+  # - type: dnf
+  #   install:
+  #     packages:
+  #       - fcitx5
+  #       - fcitx5-mozc
+  #       - fcitx5-configtool
+  #       - kcm-fcitx5
+
+  # --- systemd(起動の高速化) ---
+  - type: systemd
+    system:
+      disabled:
+        - NetworkManager-wait-online.service
+
+  # --- 初期 Flatpak ---
+  - type: default-flatpaks
+    configurations:
+      - scope: system
+        notify: true
+        install:
+          - com.google.Chrome
+          - com.parsecgaming.parsec
+          - io.github.nozwock.Packet
+          # ランタイム拡張。ブランチ指定なしで入るかは未確認(VMで要確認)
+          - org.freedesktop.Platform.VAAPI.Intel
+      - scope: user   # ユーザー側にも Flathub を登録だけしておく
+
+  # --- 署名ポリシー(ostree-image-signed で検証するために必要) ---
+  - type: signing
+
+  # --- ファイル(キャッシュのため最後に置く) ---
   - type: files
     files:
       - source: system
-        destination: / # copies files/system/* (* means everything inside it) into your image's root folder /
-
-  - type: dnf
-    repos:
-      copr:
-        - atim/starship
-    install:
-      packages:
-        - micro
-        - starship
-    remove:
-      packages:
-        # example: removing firefox (in favor of the flatpak)
-        # "firefox" is the main package, "firefox-langpacks" is a dependency
-        - firefox
-        - firefox-langpacks # also remove firefox dependency (not required for all packages, this is a special case)
-
-  - type: default-flatpaks
-    configurations:
-      - notify: true # Send notification after install/uninstall is finished (true/false)
-        scope: system
-        # If no repo information is specified, Flathub will be used by default
-        install: # system flatpaks we want all users to have and not remove
-          - org.mozilla.firefox
-          - org.gnome.Loupe
-      - scope: user # Also add Flathub user repo, but no user packages
-
-  - type: signing # this sets up the proper policy & signing files for signed images to work fully
+        destination: /
