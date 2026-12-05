@@ -136,6 +136,7 @@ systemctl show -p DefaultTimeoutStopUSec                  # 5s
 更新は `sudo rpm-ostree upgrade`(または `sudo bootc upgrade`)、戻すときは `sudo rpm-ostree rollback`。
 
 VM では Intel の HW デコード(VAAPI)と Parsec の本番確認はできない。それは USB SSD での実機テストでやる。
+`org.freedesktop.Platform.VAAPI.Intel` は Intel GPU があるときだけ自動で入る想定なので、VM で入っていなくても正常。実機では `flatpak list --runtime | grep VAAPI` で入っているか確認する。
 
 ## 次(段階1・2)
 

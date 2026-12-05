@@ -36,8 +36,10 @@ modules:
           - com.google.Chrome
           - com.parsecgaming.parsec
           - io.github.nozwock.Packet
-          # ランタイム拡張。ブランチ指定なしで入るかは未確認(VMで要確認)
-          - org.freedesktop.Platform.VAAPI.Intel
+          # org.freedesktop.Platform.VAAPI.Intel はここに書かない。
+          # ブランチ指定なしだと「Multiple refs match」で install 全体が失敗する(VMで確認)。
+          # ランタイム拡張なので、Intel GPU のあるマシンでは flatpak が
+          # Chrome などのランタイムに合わせて自動で入れる想定(実機で要確認)
       - scope: user   # ユーザー側にも Flathub を登録だけしておく
 
   # --- 署名ポリシー(ostree-image-signed で検証するために必要) ---
