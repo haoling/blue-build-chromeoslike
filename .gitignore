@@ -4,3 +4,10 @@ cosign.private
 *.iso
 *.iso-CHECKSUM
 *.key
+
+# bootc-image-builder の出力
+/output/
+*.qcow2
+*.raw
+*.vmdk
+*.vdi
