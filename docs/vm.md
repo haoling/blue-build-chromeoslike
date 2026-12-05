@@ -35,20 +35,32 @@ VirtualBox は 7.2 系の最新を使う(2026-06 時点で 7.2.10 が出てい�
 - Windows で **Hyper-V / WSL2 / メモリ整合性(コア分離)** が有効だと、VirtualBox は Hyper-V 経由で動いて遅くなる(ステータスバーに亀のアイコン)。動くけど重いと感じたらこれを疑う
 - Guest Additions:Fedora のカーネルには VirtualBox 用のドライバ(vboxguest など)が入っている。画面サイズの自動調整やクリップボード共有のためのユーザー側のツール(`virtualbox-guest-additions`)がこのイメージに入っているかは未確認。起動後に `rpm -q virtualbox-guest-additions` で確認する。ChromeOS 風に作り込むのが目的なので、無くても進められる
 
+### スナップショットの名前の付け方
+
+手順の途中に 📸 の印でスナップショットを取るタイミングと名前を書いてある。名前は「**記号+番号 段階 状態**」にして、一覧(VirtualBox では取った順のツリー表示)を見ただけでどの段階か分かるようにしている。
+
+- 記号:`A` = 手順A、`B` = 手順B、`T` = 段階1・2(見た目の作り込み)
+- 説明欄には日付と、`rpm-ostree status` の先頭行に出るイメージのダイジェスト(`sha256:` の最初の12文字くらい)を書いておくと、どのビルドだったか後から分かる
+- スナップショットは **VM をシャットダウンしてから** 取る(起動中でも取れるけど、メモリの中身まで保存されて重くなる)
+
 ---
 
 ## A. Kinoite の ISO を入れて、このイメージに乗り換える
 
 1. Fedora Kinoite 45 の ISO を公式サイトからダウンロード: <https://fedoraproject.org/atomic-desktops/kinoite/download>
 2. 上の設定で VM を作り、光学ドライブに ISO をセットしてインストール(インストール先は VM の仮想ディスクだけ)
-3. インストールが終わったら ISO を外して再起動。ログインしたらターミナル(Konsole)で乗り換え。**1回目は署名なし**(まだ公開鍵とポリシーが入っていないため)
+3. インストールが終わったら ISO を外して再起動し、一度ログインできることを確かめてシャットダウン
+
+   📸 **`A1 kinoite45 インストール直後`** — 素の Kinoite。乗り換えに失敗したらここからやり直す
+
+4. 起動してログインしたらターミナル(Konsole)で乗り換え。**1回目は署名なし**(まだ公開鍵とポリシーが入っていないため)
 
    ```bash
    sudo rpm-ostree rebase ostree-unverified-registry:ghcr.io/haoling/chromeoslike:latest
    systemctl reboot
    ```
 
-4. 再起動後、イメージに入ったポリシーと公開鍵を確認してから、**署名検証付き**に切り替える
+5. 再起動後、イメージに入ったポリシーと公開鍵を確認してから、**署名検証付き**に切り替える
 
    ```bash
    ls /etc/pki/containers/                            # haoling_chromeoslike.pub があるはず(ファイル名は未確認、*.pub があればOK)
@@ -60,9 +72,9 @@ VirtualBox は 7.2 系の最新を使う(2026-06 時点で 7.2.10 が出てい�
 
    (`bootc` で同じことをするなら `sudo bootc switch --enforce-container-sigpolicy ghcr.io/haoling/chromeoslike:latest`)
 
-5. 後述の「確認」へ
+6. 後述の「確認」へ。全部OKで、Flatpak(Chrome / Parsec / Packet)が入り終わったらシャットダウン
 
-ここで VirtualBox のスナップショットを取っておくと、段階1・2の試行錯誤で壊しても戻せる。
+   📸 **`A2 chromeoslike 署名付き 確認済み`** — 段階1・2の出発点。試行錯誤で壊したらここに戻る
 
 ---
 
@@ -89,7 +101,9 @@ TYPE=vmdk ./scripts/build-qcow2.sh                                 # ghcr.io の
 
 1. `disk.vmdk` を Windows 側の VM 用フォルダにコピー
 2. VirtualBox で新規 VM を作るとき、ハードディスクは「既存の仮想ハードディスクファイルを使用する」で `disk.vmdk` を選ぶ
-3. EFI を有効にして、ほかは上の設定どおり
+3. EFI を有効にして、ほかは上の設定どおり。**まだ起動しない**
+
+   📸 **`B1 vmdk 初回起動前`** — まっさらな状態。「初回ログインの見た目」を何度も確かめたいときはここに戻す。説明欄にはビルド元(`ghcr.io` か `localhost`)も書いておく
 
 ### 署名検証付きに切り替える
 
@@ -102,6 +116,10 @@ systemctl reboot
 ```
 
 ローカルビルド(`localhost/...`)から作った場合も、同じコマンドで ghcr.io の署名付きイメージに戻せる。
+
+後述の「確認」が全部OKで、Flatpak が入り終わったらシャットダウン
+
+📸 **`B2 chromeoslike 署名付き 確認済み`** — 段階1・2の出発点
 
 ---
 
@@ -124,6 +142,12 @@ VM では Intel の HW デコード(VAAPI)と Parsec の本番確認はできな
 - 見た目の試行錯誤は VM 内でユーザー設定として直接いじる
 - システムデフォルトとして効くかは `sudo bootc usr-overlay` → `./sync.sh`
 - VM で `/etc` を変えたところは `sudo ostree admin config-diff` で洗い出す
+
+見た目が一区切りついたら、その都度シャットダウンして取っておく。番号は通し番号で増やしていく。
+
+- 📸 **`T1 パネル配置 下シェルフ`** のように「T+番号 何をした状態か」。例:`T2 テーマ適用 ChromeOS-kde`、`T3 usr-overlay sync.sh 反映前`
+- `sudo bootc usr-overlay` で `/usr` をいじる前は必ず1つ取る(usr-overlay の変更は再起動で消えるけど、`/etc` への変更は残るので)
+- 古くなった `T` のスナップショットは、レイアウトを書き出してリポジトリに反映したら消してOK(スナップショットが増えるとディスクを食う)
 
 ---
 
