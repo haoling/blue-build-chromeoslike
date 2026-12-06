@@ -8,7 +8,8 @@ ChromeOS-like グローバルテーマ(ライト版)。表示名は「ChromeOS-l
 - `contents/defaults`: 色・Plasma スタイル・アイコンなど。ChromeOS-kde と Tela を参照している
 
 段階1(リポジトリの docs/theme.md)で VM から書き出した結果を反映済み(2026-12-06)。
-ChromeOS-kde と Tela はまだイメージに入っていないので、イメージ単体でこのテーマを当てても色やアイコンは Breeze のまま(未確認)。
-デフォルト化は `/etc/xdg/kdeglobals` の `[KDE] LookAndFeelPackage=` で行う(素材をイメージに入れてから)。
+ChromeOS-kde と Tela は、イメージのビルド時に `files/scripts/chromeoslike-theme.sh` が /usr/share に入れる(コミット固定)。
+新規ユーザーのデフォルト化も同じスクリプトが `kdeglobals` の `[KDE]` に書く(LookAndFeelPackage と、ライト/ダーク自動切り替えの3キー)。
+確認手順は docs/theme-image.md。
 
 「ChromeOS」の名前・Google ロゴ・純正壁紙は入れないこと。
