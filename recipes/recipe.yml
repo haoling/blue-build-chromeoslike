@@ -28,7 +28,7 @@ modules:
         - fcitx5
         - fcitx5-mozc
         - fcitx5-gtk          # XWayland の GTK アプリ用
-        - fcitx5-qt6          # Qt6 アプリ用。fcitx5-qt(Qt5 版込み)にすると Qt5/KF5 一式 約130MiB が付いてくる
+        - fcitx5-qt6          # Qt6 アプリ用。fcitx5-qt(Qt5 版込み)にすると Qt5/KF5 一式 約150MiB が付いてくる
         - fcitx5-configtool
         - kcm-fcitx5          # システム設定の中の Fcitx 5 設定画面
 
