@@ -2,12 +2,13 @@
 # ChromeOS 風の見た目に必要な素材を入れて、新規ユーザーのデフォルトにするスクリプト。
 #
 # イメージのビルド時(BlueBuild の script モジュール)は引数なしで呼ばれ、全部やる:
-#   chromeoslike-theme.sh            = assets + defaults + prune(/usr/share と /etc/xdg が対象)
+#   chromeoslike-theme.sh            = assets + defaults + favorites + prune(/usr/share と /etc/xdg が対象)
 #
 # VM で試すとき(docs/theme-image.md)や段階1のヘルパー(scripts/theme-dev.sh)からは個別に呼ぶ:
 #   chromeoslike-theme.sh assets [PREFIX]   素材を PREFIX(既定 /usr/share)に入れて、色と不透明の直しをする
 #   chromeoslike-theme.sh fix [PREFIX]      直しだけやる(入れ済みの素材に対して)
 #   chromeoslike-theme.sh defaults [--no-etc]  グローバルテーマを新規ユーザーのデフォルトにする
+#   chromeoslike-theme.sh favorites         ランチャー(Kickoff)のお気に入りの初期値を Chrome 先頭にする
 #   chromeoslike-theme.sh prune             使わないグローバルテーマを消す
 #   chromeoslike-theme.sh check [PREFIX]    入ったかどうかを一覧する
 set -euo pipefail
@@ -26,6 +27,16 @@ PRUNE_LNF=(
   org.fedoraproject.fedora.desktop
   org.fedoraproject.fedoralight.desktop
   org.fedoraproject.fedoradark.desktop
+)
+
+# ランチャー(Kickoff)のお気に入りの初期値。上から順に並ぶ。
+# ブラウザは preferred://browser(既定のブラウザ = 今は Firefox)ではなく Chrome を名指しする。
+FAVORITES=(
+  com.google.Chrome.desktop
+  com.parsecgaming.parsec.desktop
+  io.github.nozwock.Packet.desktop
+  org.kde.dolphin.desktop
+  systemsettings.desktop
 )
 
 die() { echo "エラー: $*" >&2; exit 1; }
@@ -234,6 +245,32 @@ cmd_defaults() {
   fi
 }
 
+# ---------------------------------------------------------------- favorites
+# Kickoff は初回表示のとき、kicker-extra-favoritesrc の [General] を読んでお気に入りを作る
+# (plasma-workspace applets/kicker/kastatsfavoritesmodel.cpp の portOldFavorites)。
+#   お気に入り = Prepend + (IgnoreDefaults=true なら無し、false ならウィジェットの既定値) + Append
+# Fedora は自分のプロファイル側にこのファイルを置いていて、先頭が Firefox になる。
+# /etc/xdg の方が優先される(theme-image.md の XDG_CONFIG_DIRS)ので、そこに 3つのキーを全部書く。
+# Universal Blue の Aurora / Bazzite も同じファイルで同じことをしている。
+# 一度お気に入りが作られたユーザーには効かない(新規ユーザーだけ)。
+set_favorites_keys() {
+  local f=$1 list
+  list=$(IFS=';'; echo "${FAVORITES[*]}")
+  set_key "$f" General Prepend "$list"
+  set_key "$f" General Append ""
+  set_key "$f" General IgnoreDefaults true
+  echo "ランチャーのお気に入りの初期値を設定しました: $f"
+}
+
+cmd_favorites() {
+  local f
+  for f in /usr/share/kde-settings/kde-profile/default/xdg/kicker-extra-favoritesrc \
+           /usr/share/kde-settings/kde-profile/default/share/xdg/kicker-extra-favoritesrc; do
+    [[ -f "$f" ]] && set_favorites_keys "$f"
+  done
+  set_favorites_keys /etc/xdg/kicker-extra-favoritesrc
+}
+
 # ---------------------------------------------------------------- prune
 cmd_prune() {
   local d=/usr/share/plasma/look-and-feel id
@@ -260,11 +297,12 @@ cmd_check() {
 }
 
 case "${1:-all}" in
-  all)      cmd_assets /usr/share; cmd_defaults; cmd_prune ;;
+  all)      cmd_assets /usr/share; cmd_defaults; cmd_favorites; cmd_prune ;;
   assets)   cmd_assets "${2:-/usr/share}" ;;
   fix)      cmd_fix "${2:-/usr/share}" ;;
   defaults) cmd_defaults "${2:-}" ;;
+  favorites) cmd_favorites ;;
   prune)    cmd_prune ;;
   check)    cmd_check "${2:-/usr/share}" ;;
-  *) sed -n '2,13p' "$0"; exit 1 ;;
+  *) sed -n '2,14p' "$0"; exit 1 ;;
 esac
