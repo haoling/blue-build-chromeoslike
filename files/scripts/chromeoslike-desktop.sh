@@ -2,11 +2,12 @@
 # 使い心地の既定値(新規ユーザー向け)を /etc/xdg に書くスクリプト。
 #
 # イメージのビルド時(BlueBuild の script モジュール)は引数なしで呼ばれ、全部やる:
-#   chromeoslike-desktop.sh            = browser + input
+#   chromeoslike-desktop.sh            = browser + input + plymouth
 #
 # VM で試すとき(docs/input.md)は個別にも呼べる:
 #   chromeoslike-desktop.sh browser    Chrome(Flatpak)を既定のブラウザにする
 #   chromeoslike-desktop.sh input      KDE の仮想キーボードを Fcitx 5 にする
+#   chromeoslike-desktop.sh plymouth   起動画面を「メーカーのロゴ + くるくる」だけにする(Fedora のロゴを消す)
 #   chromeoslike-desktop.sh check      今の設定を表示する
 #
 # どれも「キーだけ書き換える」ので、ファイルにある他の設定は消さない。
@@ -80,15 +81,41 @@ cmd_input() {
   echo "仮想キーボードを Fcitx 5 にしました: /etc/xdg/kwinrc"
 }
 
+# ---------------------------------------------------------------- plymouth
+# Fedora の起動画面は Plymouth の bgrt テーマ: 真ん中にパソコンのメーカーのロゴ(UEFI の BGRT)、
+# その下にくるくる、一番下に Fedora のロゴ(spinner テーマの watermark.png)。
+# bgrt をコピーして、画像の置き場所だけ自分のディレクトリに向けた chromeoslike テーマを作り、
+# watermark.png を入れないことで Fedora のロゴだけ消す(two-step は watermark が無くても動く)。
+# 起動画面は initramfs に入るので、レシピの initramfs モジュールで作り直す必要がある。
+PLY_THEMES=/usr/share/plymouth/themes
+cmd_plymouth() {
+  local src=$PLY_THEMES/bgrt/bgrt.plymouth dst=$PLY_THEMES/chromeoslike imgdir
+  [[ -f $src ]] || { echo "注意: $src がありません。起動画面はそのまま" >&2; return 0; }
+  imgdir=$(sed -n 's/^ImageDir=//p' "$src" | head -1)
+  [[ -d $imgdir ]] || imgdir=$PLY_THEMES/spinner
+  rm -rf "$dst"; mkdir -p "$dst"
+  cp -a "$imgdir"/*.png "$dst"/
+  rm -f "$dst/watermark.png"
+  sed -e 's/^Name=.*/Name=ChromeOS-like/' \
+      -e 's/^Description=.*/Description=Firmware logo and spinner, without the distribution logo/' \
+      -e "s#^ImageDir=.*#ImageDir=$dst#" \
+      "$src" > "$dst/chromeoslike.plymouth"
+  plymouth-set-default-theme chromeoslike
+  echo "起動画面のテーマ: $(plymouth-set-default-theme)($dst)"
+}
+
 # ---------------------------------------------------------------- check
 cmd_check() {
   local f
   for f in /etc/xdg/mimeapps.list /etc/xdg/kwinrc /etc/xdg/fcitx5/profile \
            /etc/environment.d/90-fcitx5.conf \
-           /etc/skel/.var/app/com.google.Chrome/config/chrome-flags.conf; do
+           /etc/skel/.var/app/com.google.Chrome/config/chrome-flags.conf \
+           /usr/lib/plasmalogin/plasmalogin.conf.d/50-chromeoslike.conf; do
     echo "== $f"
     if [[ -f $f ]]; then sed 's/^/  /' "$f"; else echo "  (なし)"; fi
   done
+  echo "== 起動画面のテーマ"
+  echo "  $(plymouth-set-default-theme 2>&1)"
   echo "== /etc/xdg/kdeglobals の BrowserApplication"
   grep -n '^BrowserApplication' /etc/xdg/kdeglobals 2>/dev/null | sed 's/^/  /' || echo "  (なし)"
   echo "== パッケージ"
@@ -96,9 +123,10 @@ cmd_check() {
 }
 
 case "${1:-all}" in
-  all)     cmd_browser; cmd_input ;;
+  all)     cmd_browser; cmd_input; cmd_plymouth ;;
   browser) cmd_browser ;;
   input)   cmd_input ;;
+  plymouth) cmd_plymouth ;;
   check)   cmd_check ;;
   *) sed -n '2,11p' "$0"; exit 1 ;;
 esac

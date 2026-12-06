@@ -13,6 +13,8 @@
 | Chrome の Wayland IME | `files/system/etc/skel/.var/app/com.google.Chrome/config/chrome-flags.conf` | `--enable-wayland-ime`(新規ユーザーだけ) |
 | 既定のブラウザ = Chrome | `files/scripts/chromeoslike-desktop.sh browser` | `/etc/xdg/mimeapps.list` の http / https / text/html / xhtml と `/etc/xdg/kdeglobals` `[General] BrowserApplication` |
 | Firefox を外す | `recipes/recipe.yml`(dnf remove) | firefox / firefox-langpacks(kinoite-main:45 に 161.0 が入っていた、VM で確認) |
+| ログイン画面の壁紙 | `files/system/usr/lib/plasmalogin/plasmalogin.conf.d/50-chromeoslike.conf` | Plasma Login Manager(Fedora 44 から SDDM の代わり。QML テーマ不可)の壁紙を単色 48,52,56 に |
+| 起動画面 | `chromeoslike-desktop.sh plymouth` + recipe の `initramfs` | bgrt をコピーして watermark.png(Fedora のロゴ)だけ外した `chromeoslike` テーマ。initramfs を作り直す |
 | シャットダウン高速化(ユーザー側) | `files/system/etc/systemd/user.conf.d/10-fast-shutdown.conf` | `DefaultTimeoutStopSec=5s`(システム側は前から入っている) |
 
 `NetworkManager-wait-online.service` の無効化とシステム側の `DefaultTimeoutStopSec=5s` は最初のレシピから入っている。

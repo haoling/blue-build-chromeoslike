@@ -91,6 +91,7 @@ modules:
   #   - /etc/xdg/fcitx5/profile          入力メソッドの初期値(日本語キーボード + Mozc)
   #   - /etc/environment.d/90-fcitx5.conf XWayland アプリ用の XMODIFIERS
   #   - /etc/skel/.var/app/com.google.Chrome/config/chrome-flags.conf  Chrome の Wayland IME
+  #   - /usr/lib/plasmalogin/plasmalogin.conf.d/50-chromeoslike.conf    ログイン画面の壁紙(単色)
   - type: script
     scripts:
       - chromeoslike-desktop.sh
@@ -100,3 +101,6 @@ modules:
     files:
       - source: system
         destination: /
+
+  # --- initramfs の作り直し(起動画面のテーマを変えたので必要。files より後、最後に置く) ---
+  - type: initramfs
