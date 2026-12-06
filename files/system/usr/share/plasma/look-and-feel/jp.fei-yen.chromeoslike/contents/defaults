@@ -1,7 +1,6 @@
 # 見た目のデフォルト。2026-12-06 に VM で調整した結果(theme-dev.sh export)を反映。
 # ChromeOS / ChromeOSLight / __aurorae__svg__ChromeOS は vinceliuice/ChromeOS-kde 側のテーマ名。
-# まだイメージには入っていないので、VM では scripts/theme-dev.sh deps でユーザー領域に入れて試す。
-# 入っていない項目は適用時に無視される(はず。未確認)。
+# これらはイメージのビルド時に files/scripts/chromeoslike-theme.sh が /usr/share に入れる。
 
 [kdeglobals][General]
 ColorScheme=ChromeOSLight

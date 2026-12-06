@@ -66,7 +66,7 @@ GitHub へのログインは要らない(public なので読むだけならト�
 
 - `apply` は `plasma-apply-lookandfeel --apply jp.fei-yen.chromeoslike --resetLayout`。今のパネルは消えて叩き台の配置になる
 - `link` はシンボリックリンクなので、リポジトリのファイルを書き換えて `apply` し直せばすぐ試せる
-- ChromeOS-kde の `install.sh` は upstream のグローバルテーマ(「ChromeOS」という名前のもの)と壁紙も `~/.local` に入れる。VM で試す分には問題ないけど、**イメージには入れない**(名前の決まりと、壁紙の出どころが確認できていないため)
+- ChromeOS-kde の upstream のグローバルテーマ(「ChromeOS」という名前のもの)と壁紙は入れない(名前の決まりと、壁紙の出どころが確認できていないため)。`deps` は配色・Plasma スタイル・ウィンドウ装飾だけを入れる
 - ChromeOS-kde のライト版は、ログアウト画面など暗い背景に重ねる部分(Complementary)の文字が濃い灰色で読めない。`deps` の中で Breeze と同じ「暗い背景・白い文字」に直している(`./scripts/theme-dev.sh fix` で単独でも実行できる。メニューの半透明もここで直す)。イメージに入れるときも同じ直しが要る
 - 叩き台の `contents/defaults` は Kvantum を使わない設定(`widgetStyle=Breeze`)。Kvantum を入れるかは未決なので、まず無しで見る
 
@@ -159,7 +159,7 @@ git pull
 「システム設定」→「グローバルテーマ」に並ぶのは、`/usr/share/plasma/look-and-feel/` と `~/.local/share/plasma/look-and-feel/` の中身。
 
 - `~/.local` にある upstream のもの(`com.github.vinceliuice.ChromeOS*`)は `deps` で消える
-- `/usr` にあるもの(Breeze ダーク、Breeze トワイライトなど)はイメージ側で消す。段階3でレシピに入れる
+- `/usr` にあるもの(Breeze ダーク、Breeze トワイライトなど)はイメージ側で消す(段階2、[theme-image.md](theme-image.md))
 - **Breeze(`org.kde.breeze.desktop`)だけは消せない。** Plasma は、グローバルテーマに入っていない部品(起動スプラッシュなど)を Breeze から借りる作りになっているため(plasma-workspace のソースで確認)。なので一覧は「ChromeOS-like」「ChromeOS-like Dark」「Breeze」の3つになる見込み
 
 VM(2026-12-06)で `/usr/share/plasma/look-and-feel/` に入っていたもの:
@@ -168,8 +168,8 @@ VM(2026-12-06)で `/usr/share/plasma/look-and-feel/` に入っていたもの:
 |---|---|
 | `jp.fei-yen.chromeoslike` | 残す(このリポジトリのもの) |
 | `org.kde.breeze.desktop` | 残す(フォールバック先) |
-| `org.kde.breezedark.desktop` / `org.kde.breezetwilight.desktop` | 段階3で消す |
-| `org.fedoraproject.fedora.desktop` / `fedoralight` / `fedoradark` | 段階3で消す。どのパッケージが入れているかは未確認(`rpm -qf` で調べてから、パッケージごと外すかファイルを消すか決める) |
+| `org.kde.breezedark.desktop` / `org.kde.breezetwilight.desktop` | イメージで消す(段階2) |
+| `org.fedoraproject.fedora.desktop` / `fedoralight` / `fedoradark` | イメージで消す(段階2)。`plasma-lookandfeel-fedora` のファイル(VM で確認)。ディレクトリだけ消す |
 
 ### メニューの半透明をやめる
 
@@ -181,8 +181,7 @@ ChromeOS-kde のメニューやポップアップ(ランチャー、トレイ、
 - 叩き台を当てる前に戻す: スナップショット `A2` / `B2` に戻す
 - スナップショットを使わずに: `./scripts/theme-dev.sh unlink`(ライト・ダークの両方を外す) → 「システム設定」→「グローバルテーマ」で Breeze を選んで「デスクトップとウィンドウのレイアウト」にもチェックを入れて適用
 
-## 段階2に向けて(まだやらない)
+## 段階2
 
-- ChromeOS-kde と Tela をイメージにどう入れるか(ビルド時に固定コミットを取ってきて入れる案が有力)。upstream のテーマ名に「ChromeOS」が入っているので、イメージに入れるときに表示名を変えるかも含めて決める
-- フォント設定は `contents/defaults` の `[kdeglobals][General] font=` で配れる(グローバルテーマの適用時にフォントも読まれることをソースで確認)
-- `/etc/xdg/kdeglobals` の `[KDE] LookAndFeelPackage=jp.fei-yen.chromeoslike` でデフォルトにする
+ChromeOS-kde と Tela をイメージに入れ、このテーマを新規ユーザーのデフォルトにする手順は [theme-image.md](theme-image.md)。
+`theme-dev.sh deps` / `fix` も、イメージのビルドと同じ `files/scripts/chromeoslike-theme.sh` を呼ぶようにした(素材のバージョンはそちらで固定)。

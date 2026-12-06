@@ -11,7 +11,8 @@ if ! findmnt -no OPTIONS /usr | grep -qw rw; then
 fi
 
 # --dry-run で差分を見てから本番、にしたい場合は DRY_RUN=1 ./sync.sh
-RSYNC_OPTS=(-rlptv --no-owner --no-group)
+# -O: ディレクトリの時刻は合わせない(/ は読み取り専用なので "failed to set times on /." になる)
+RSYNC_OPTS=(-rlptv -O --no-owner --no-group)
 [[ "${DRY_RUN:-0}" == 1 ]] && RSYNC_OPTS+=(--dry-run)
 
 sudo rsync "${RSYNC_OPTS[@]}" files/system/ /

@@ -19,131 +19,29 @@ LNF_SRC="$REPO_DIR/files/system/usr/share/plasma/look-and-feel"
 LNF_DST="$HOME/.local/share/plasma/look-and-feel"
 XDG_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 
-# 素材のバージョン(2026-12-06 時点の master の先頭。上げるときはここを書き換える)
-CHROMEOS_KDE_REV=f3c111ad412ecd81aecb3592cee2f9c1bf67cc86   # 2025-10-26
-TELA_REV=a1fffc5bfab716bd022dd228ee96fe3965cdb33d           # 2026-08-10
+ASSETS="$REPO_DIR/files/scripts/chromeoslike-theme.sh"   # イメージのビルドでも使う、素材の入れ方と直し方
 
 die() { echo "エラー: $*" >&2; exit 1; }
 
-fetch() { # fetch <owner/repo> <rev> <展開先>
-  local repo=$1 rev=$2 dest=$3
-  rm -rf "$dest"; mkdir -p "$dest"
-  curl -fsSL "https://github.com/$repo/archive/$rev.tar.gz" | tar -xz -C "$dest" --strip-components=1
-}
-
+# ChromeOS-kde と Tela をユーザー領域(~/.local/share)に入れる。バージョンや直しは ASSETS 側で管理
 cmd_deps() {
-  local work; work=$(mktemp -d); trap 'rm -rf "$work"' RETURN
-
-  echo "== ChromeOS-kde ($CHROMEOS_KDE_REV) =="
-  fetch vinceliuice/ChromeOS-kde "$CHROMEOS_KDE_REV" "$work/chromeos-kde"
-  # upstream の install.sh は layout-templates の置き場所を作らないので先に作る
-  mkdir -p "$HOME/.local/share/plasma/layout-templates"
-  (cd "$work/chromeos-kde" && ./install.sh)
-  # 使わないものは消す: upstream のグローバルテーマ(名前が「ChromeOS」)、壁紙、パネルのテンプレート、Kvantum
+  "$ASSETS" assets "$HOME/.local/share"
+  # 段階1の旧版 deps が入れていた upstream のグローバルテーマなどが残っていたら消す
   rm -rf "$LNF_DST"/com.github.vinceliuice.ChromeOS* \
          "$HOME"/.local/share/wallpapers/ChromeOS* \
          "$HOME"/.local/share/plasma/layout-templates/org.github.desktop.ChromeOSPanel \
          "${XDG_CONFIG}"/Kvantum/ChromeOS*
-
-  fix_complementary
-  make_opaque
-
-  echo "== Tela アイコン ($TELA_REV) =="
-  fetch vinceliuice/Tela-icon-theme "$TELA_REV" "$work/tela"
-  (cd "$work/tela" && ./install.sh)   # 標準色。~/.local/share/icons/Tela{,-light,-dark}
-
-  echo
-  echo "入ったもの:"
-  ls -d "$HOME"/.local/share/plasma/desktoptheme/ChromeOS* \
-        "$HOME"/.local/share/aurorae/themes/ChromeOS* \
-        "$HOME"/.local/share/color-schemes/ChromeOS* \
-        "$HOME"/.local/share/icons/Tela* 2>/dev/null || true
+  clear_cache
 }
 
-# ChromeOS-kde のライト版は [Colors:Complementary](ログアウト画面など、暗い背景に重ねる部分の色)が
-# 「白背景・濃い灰色の文字」になっていて、ログアウト画面の文字が暗い背景に沈んで読めない。
-# Breeze と同じく「暗い背景・白い文字」に差し替える(アクセント色は ChromeOS-kde の青のまま)。
-COMPLEMENTARY='[Colors:Complementary]
-BackgroundAlternate=27,30,32
-BackgroundNormal=42,46,50
-DecorationFocus=66,133,244
-DecorationHover=66,133,244
-ForegroundActive=66,133,244
-ForegroundInactive=161,169,177
-ForegroundLink=138,180,248
-ForegroundNegative=218,68,83
-ForegroundNeutral=246,116,0
-ForegroundNormal=252,252,252
-ForegroundPositive=39,174,96
-ForegroundVisited=155,89,182'
+cmd_fix() {
+  "$ASSETS" fix "$HOME/.local/share"
+  clear_cache
+}
 
-fix_complementary() {
-  local f
-  for f in "$HOME/.local/share/color-schemes/ChromeOSLight.colors" \
-           "$HOME/.local/share/plasma/desktoptheme/ChromeOS-light/colors"; do
-    [[ -f "$f" ]] || continue
-    COMPLEMENTARY="$COMPLEMENTARY" python3 - "$f" <<'PY'
-import os, re, sys
-path = sys.argv[1]
-text = open(path, encoding="utf-8").read()
-new = os.environ["COMPLEMENTARY"].strip() + "\n"
-pat = re.compile(r"^\[Colors:Complementary\]\n(?:(?!\[).*\n?)*", re.M)
-text = pat.sub(lambda m: new + "\n", text, count=1) if pat.search(text) else text.rstrip("\n") + "\n\n" + new
-open(path, "w", encoding="utf-8").write(text)
-PY
-    echo "Complementary の色を直しました: $f"
-  done
-  # Plasma のテーマのキャッシュを消す(次のログインで作り直される)
+# Plasma のテーマのキャッシュを消す(次のログインで作り直される)
+clear_cache() {
   rm -f "$HOME"/.cache/plasma_theme_ChromeOS*.kcache "$HOME"/.cache/plasma-svgelements-ChromeOS* 2>/dev/null || true
-}
-
-# ChromeOS-kde のメニューやポップアップ(dialogs/background、tooltip)は背景が 75〜80% の半透明。
-# 後ろが透けて読みにくいので、背景の塗り(id="center" と同じ色の部分)を不透明にする。
-make_opaque() {
-  local t files=()
-  for t in ChromeOS ChromeOS-light; do
-    local d="$HOME/.local/share/plasma/desktoptheme/$t"
-    [[ -d "$d" ]] || continue
-    while IFS= read -r -d '' f; do files+=("$f"); done < <(find "$d" \( -path '*dialogs/background.svgz' -o -path '*widgets/tooltip.svg' \) -print0)
-  done
-  [[ ${#files[@]} -gt 0 ]] || return 0
-  python3 -I - "${files[@]}" <<'PY'
-import gzip, re, sys
-def fix(path):
-    gz = path.endswith(".svgz")
-    raw = gzip.open(path).read() if gz else open(path, "rb").read()
-    d = raw.decode("utf-8")
-    m = re.search(r'<(?:rect|path)\b[^>]*\bid="center"[^>]*>', d)
-    if not m:
-        return 0
-    fm = re.search(r'fill:(#[0-9a-fA-F]{6})', m.group(0))
-    if not fm:
-        return 0
-    fill = fm.group(1).lower()
-    n = 0
-    def rep(t):
-        nonlocal n
-        tag = t.group(0)
-        if ("fill:" + fill) not in tag.lower():
-            return tag
-        new = re.sub(r'(?<![-\w])opacity:0?\.\d+', 'opacity:1', tag)
-        if new != tag:
-            n += 1
-        return new
-    d2 = re.sub(r'<(?:rect|path)\b[^>]*>', rep, d)
-    if n:
-        data = d2.encode("utf-8")
-        if gz:
-            with gzip.open(path, "wb") as f: f.write(data)
-        else:
-            open(path, "wb").write(data)
-    return n
-for p in sys.argv[1:]:
-    n = fix(p)
-    if n:
-        print("  不透明にしました:", p, f"({n}か所)")
-PY
-  echo "メニューとツールチップの背景を不透明にしました"
 }
 
 cmd_link() {
@@ -270,7 +168,7 @@ cmd_export() {
 
 case "${1:-}" in
   deps)   cmd_deps ;;
-  fix|fix-colors) fix_complementary; make_opaque ;;
+  fix|fix-colors) cmd_fix ;;
   link)   cmd_link ;;
   unlink) cmd_unlink ;;
   apply)  cmd_apply "${2:-}" ;;

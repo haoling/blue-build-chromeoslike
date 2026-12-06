@@ -57,6 +57,16 @@ modules:
   # --- 署名ポリシー(ostree-image-signed で検証するために必要) ---
   - type: signing
 
+  # --- 見た目(ChromeOS 風) ---
+  # files/scripts/chromeoslike-theme.sh:
+  #   - vinceliuice/ChromeOS-kde(配色・Plasma スタイル・ウィンドウ装飾だけ。upstream のグローバルテーマと壁紙は入れない)
+  #     と Tela アイコンを、コミット固定で /usr/share に入れる。ログアウト画面の配色とメニューの不透明化もここで直す
+  #   - /etc/xdg/kdeglobals などで jp.fei-yen.chromeoslike(ライト/ダーク自動切り替え)を新規ユーザーのデフォルトにする
+  #   - 使わないグローバルテーマ(Breeze ダーク・Breeze トワイライト・Fedora 3つ)を消す
+  - type: script
+    scripts:
+      - chromeoslike-theme.sh
+
   # --- ファイル(キャッシュのため最後に置く) ---
   - type: files
     files:
