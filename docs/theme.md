@@ -36,7 +36,10 @@ fc-match 'sans-serif:lang=ja'         # Noto Sans CJK JP になっていれば�
 
 Roboto は、このブランチがマージされてイメージがビルドされるまでは入っていない(`google-roboto-fonts` をレシピに足した)。無くても手順1〜3は進められる。マージ後に `sudo bootc upgrade` → 再起動で入る。
 
-リポジトリを VM に持ってくる:
+リポジトリ(このテーマや手順のファイル一式)を VM の中にダウンロードする(= clone)。
+Windows と VM の間ではコピペが効かないことがある(Guest Additions がイメージに入っているか未確認)ので、VM の中の Chrome で claude.ai やこのファイルを開いてコピペすると楽。
+ターミナルは、左下のランチャーで「Konsole」を検索して開く。
+
 
 ```bash
 cd ~
