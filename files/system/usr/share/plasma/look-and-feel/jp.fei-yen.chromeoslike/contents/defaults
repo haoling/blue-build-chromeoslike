@@ -1,4 +1,4 @@
-# 見た目のデフォルト(叩き台)。段階1で VM の設定から取り直す。
+# 見た目のデフォルト。2026-12-06 に VM で調整した結果(theme-dev.sh export)を反映。
 # ChromeOS / ChromeOSLight / __aurorae__svg__ChromeOS は vinceliuice/ChromeOS-kde 側のテーマ名。
 # まだイメージには入っていないので、VM では scripts/theme-dev.sh deps でユーザー領域に入れて試す。
 # 入っていない項目は適用時に無視される(はず。未確認)。
@@ -28,4 +28,4 @@ ButtonsOnLeft=
 ButtonsOnRight=IAX
 
 [plasmarc][Theme]
-name=ChromeOS-light
+name=ChromeOS
