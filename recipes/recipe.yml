@@ -16,15 +16,21 @@ image-version: 45-20261206
 
 modules:
   # --- パッケージ(レイヤリング) ---
-  # Fcitx5 をレイヤリングで入れるかは未決。入れるならコメントを外す
-  # (ublue main は fcitx5 を同梱しない方針になっている)
-  # - type: dnf
-  #   install:
-  #     packages:
-  #       - fcitx5
-  #       - fcitx5-mozc
-  #       - fcitx5-configtool
-  #       - kcm-fcitx5
+  # 日本語入力: Fcitx5 + Mozc(レイヤリング。docs/input.md)
+  # ublue main は fcitx5 を同梱しないので、ここで入れる。
+  # 起動は KDE の「仮想キーボード」で Fcitx 5 を選ぶ方式(/etc/xdg/kwinrc を chromeoslike-desktop.sh で設定)。
+  # 弱い依存は入れない: fcitx5-autostart などが入ると GTK_IM_MODULE / QT_IM_MODULE が
+  # 全体に設定されて、KDE Wayland では逆に不具合の元になる(fcitx 公式 wiki)
+  - type: dnf
+    install:
+      install-weak-deps: false
+      packages:
+        - fcitx5
+        - fcitx5-mozc
+        - fcitx5-gtk          # XWayland の GTK アプリ用
+        - fcitx5-qt           # XWayland の Qt アプリ用
+        - fcitx5-configtool
+        - kcm-fcitx5          # システム設定の中の Fcitx 5 設定画面
 
   # --- フォント ---
   # Roboto(欧文 UI 用)。日本語は Noto Sans CJK JP(ベースに入っているはず。VM で fc-list で要確認)
@@ -67,6 +73,18 @@ modules:
   - type: script
     scripts:
       - chromeoslike-theme.sh
+
+  # --- 使い心地(既定のブラウザ・日本語入力の既定値) ---
+  # files/scripts/chromeoslike-desktop.sh:
+  #   - /etc/xdg/mimeapps.list で Chrome(Flatpak)を既定のブラウザにする
+  #   - /etc/xdg/kwinrc で仮想キーボード = Fcitx 5 にする
+  # 静的なファイル(files/system):
+  #   - /etc/xdg/fcitx5/profile          入力メソッドの初期値(日本語キーボード + Mozc)
+  #   - /etc/environment.d/90-fcitx5.conf XWayland アプリ用の XMODIFIERS
+  #   - /etc/skel/.var/app/com.google.Chrome/config/chrome-flags.conf  Chrome の Wayland IME
+  - type: script
+    scripts:
+      - chromeoslike-desktop.sh
 
   # --- ファイル(キャッシュのため最後に置く) ---
   - type: files
