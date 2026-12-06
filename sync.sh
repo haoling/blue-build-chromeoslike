@@ -15,7 +15,13 @@ fi
 RSYNC_OPTS=(-rlptv -O --no-owner --no-group)
 [[ "${DRY_RUN:-0}" == 1 ]] && RSYNC_OPTS+=(--dry-run)
 
-sudo rsync "${RSYNC_OPTS[@]}" files/system/ /
+# files/system/ をまるごと / に送ると、/ 自体の権限を合わせようとして
+# "failed to set permissions on /." で止まる(bootc の / は読み取り専用)。
+# なので一段下(etc/ や usr/)ごとに送る
+for d in files/system/*/; do
+  name=$(basename "$d")
+  sudo rsync "${RSYNC_OPTS[@]}" "$d" "/$name/"
+done
 
 if [[ "${DRY_RUN:-0}" != 1 ]]; then
   systemctl --user restart plasma-plasmashell.service || true
