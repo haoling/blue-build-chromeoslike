@@ -140,35 +140,11 @@ VM では Intel の HW デコード(VAAPI)と Parsec の本番確認はできな
 
 ## 次(段階1・2)
 
-- 見た目の試行錯誤は VM 内でユーザー設定として直接いじる
+- 見た目の試行錯誤(段階1)は [docs/theme.md](theme.md) の手順で、VM 内でユーザー設定として直接いじる
 - システムデフォルトとして効くかは `sudo bootc usr-overlay` → `./sync.sh`
 - VM で `/etc` を変えたところは `sudo ostree admin config-diff` で洗い出す
 
 見た目が一区切りついたら、その都度シャットダウンして取っておく。番号は通し番号で増やしていく。
 
-- 📸 **`T1 パネル配置 下シェルフ`** のように「T+番号 何をした状態か」。例:`T2 テーマ適用 ChromeOS-kde`、`T3 usr-overlay sync.sh 反映前`
+- 📸 「T+番号 何をした状態か」。段階1は `T1 叩き台適用 シェルフ+ChromeOS-kde` → `T2 パネル調整済み` → `T3 見た目調整済み` → `T4 書き出し済み 段階1完了`。段階2は `T5 usr-overlay sync.sh 反映前` のように続ける
 - `sudo bootc usr-overlay` で `/usr` をいじる前は必ず1つ取る(usr-overlay の変更は再起動で消えるけど、`/etc` への変更は残るので)
-- 古くなった `T` のスナップショットは、レイアウトを書き出してリポジトリに反映したら消してOK(スナップショットが増えるとディスクを食う)
-
----
-
-## 付録: Linux + virt-manager の場合
-
-VM 設定は UEFI(OVMF)、Q35、CPU 4(`host-passthrough`)、メモリ 4096MiB、virtio ディスク 40GB 以上、NAT(virtio)、ビデオ Virtio。手順 A はそのまま使える。手順 B は `TYPE=qcow2`(デフォルト)で作って、次のように取り込む。
-
-```bash
-./scripts/build-qcow2.sh
-sudo cp output/qcow2/disk.qcow2 /var/lib/libvirt/images/chromeoslike.qcow2
-sudo virt-install \
-  --name chromeoslike \
-  --memory 4096 --vcpus 4 --cpu host-passthrough \
-  --osinfo detect=on,require=off \
-  --boot uefi \
-  --import \
-  --disk /var/lib/libvirt/images/chromeoslike.qcow2,bus=virtio \
-  --network network=default,model=virtio \
-  --video virtio \
-  --graphics spice \
-  --noautoconsole
-virt-manager --connect qemu:///system --show-domain-console chromeoslike
-```

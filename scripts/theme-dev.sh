@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+# 段階1(VM 内でユーザー設定として見た目を作り込む)用のヘルパー。
+# VM の中で、普段のユーザーで実行する。sudo は使わない(全部 ~/.local に入れる)。
+#
+#   ./scripts/theme-dev.sh deps     ChromeOS-kde と Tela アイコンを ~/.local に入れる
+#   ./scripts/theme-dev.sh link     リポジトリのグローバルテーマを ~/.local にリンクする
+#   ./scripts/theme-dev.sh apply    グローバルテーマを適用し、パネル配置もリセットする
+#   ./scripts/theme-dev.sh dump     今のパネル配置を JS で標準出力に出す
+#   ./scripts/theme-dev.sh export   作り込んだ結果を ~/chromeoslike-export-日時.tar.gz にまとめる
+#   ./scripts/theme-dev.sh unlink   link を外す
+set -euo pipefail
+
+REPO_DIR=$(cd "$(dirname "$0")/.." && pwd)
+THEME_ID=jp.fei-yen.chromeoslike
+THEME_SRC="$REPO_DIR/files/system/usr/share/plasma/look-and-feel/$THEME_ID"
+THEME_DST="$HOME/.local/share/plasma/look-and-feel/$THEME_ID"
+XDG_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+
+# 素材のバージョン(2026-12-06 時点の master の先頭。上げるときはここを書き換える)
+CHROMEOS_KDE_REV=f3c111ad412ecd81aecb3592cee2f9c1bf67cc86   # 2025-10-26
+TELA_REV=a1fffc5bfab716bd022dd228ee96fe3965cdb33d           # 2026-08-10
+
+die() { echo "エラー: $*" >&2; exit 1; }
+
+fetch() { # fetch <owner/repo> <rev> <展開先>
+  local repo=$1 rev=$2 dest=$3
+  rm -rf "$dest"; mkdir -p "$dest"
+  curl -fsSL "https://github.com/$repo/archive/$rev.tar.gz" | tar -xz -C "$dest" --strip-components=1
+}
+
+cmd_deps() {
+  local work; work=$(mktemp -d); trap 'rm -rf "$work"' RETURN
+
+  echo "== ChromeOS-kde ($CHROMEOS_KDE_REV) =="
+  fetch vinceliuice/ChromeOS-kde "$CHROMEOS_KDE_REV" "$work/chromeos-kde"
+  # upstream の install.sh は layout-templates の置き場所を作らないので先に作る
+  mkdir -p "$HOME/.local/share/plasma/layout-templates"
+  (cd "$work/chromeos-kde" && ./install.sh)
+
+  echo "== Tela アイコン ($TELA_REV) =="
+  fetch vinceliuice/Tela-icon-theme "$TELA_REV" "$work/tela"
+  (cd "$work/tela" && ./install.sh)   # 標準色。~/.local/share/icons/Tela{,-light,-dark}
+
+  echo
+  echo "入ったもの:"
+  ls -d "$HOME"/.local/share/plasma/desktoptheme/ChromeOS* \
+        "$HOME"/.local/share/aurorae/themes/ChromeOS* \
+        "$HOME"/.local/share/color-schemes/ChromeOS* \
+        "$HOME"/.local/share/icons/Tela* 2>/dev/null || true
+}
+
+cmd_link() {
+  [[ -d "$THEME_SRC" ]] || die "$THEME_SRC がありません"
+  mkdir -p "$(dirname "$THEME_DST")"
+  if [[ -e "$THEME_DST" && ! -L "$THEME_DST" ]]; then
+    die "$THEME_DST がリンクではない実体として存在します。中身を確認してから消してください"
+  fi
+  ln -sfn "$THEME_SRC" "$THEME_DST"
+  echo "リンクしました: $THEME_DST -> $THEME_SRC"
+  echo "(イメージ側の /usr/share/plasma/look-and-feel/$THEME_ID より、こちらが優先される)"
+}
+
+cmd_unlink() {
+  [[ -L "$THEME_DST" ]] && rm "$THEME_DST" && echo "外しました: $THEME_DST" || echo "リンクはありません"
+}
+
+cmd_apply() {
+  plasma-apply-lookandfeel --apply "$THEME_ID" --resetLayout
+}
+
+cmd_dump() {
+  # Plasma 6 の qdbus はディストリによって名前が違う。無ければ busctl + python3 で読む
+  local q
+  for q in qdbus-qt6 qdbus6 qdbus; do
+    if command -v "$q" >/dev/null 2>&1; then
+      "$q" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.dumpCurrentLayoutJS
+      return
+    fi
+  done
+  busctl --user --json=short call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell dumpCurrentLayoutJS \
+    | python3 -c 'import json,sys; d=json.load(sys.stdin)["data"][0]; sys.stdout.write(bytes(d).decode() if isinstance(d,list) else d)'
+}
+
+# kdeglobals などから、見た目に関係するグループだけ抜き出す(ファイル丸ごとはコピーしない)
+extract_groups() { # extract_groups <file> <group>...
+  local file=$1; shift
+  [[ -f "$file" ]] || return 0
+  python3 - "$file" "$@" <<'PY'
+import sys
+path, groups = sys.argv[1], set(sys.argv[2:])
+cur, out = None, []
+for line in open(path, encoding="utf-8", errors="replace"):
+    s = line.rstrip("\n")
+    if s.startswith("["):
+        cur = s
+        if cur in groups:
+            if out:
+                out.append("")
+            out.append(s)
+        continue
+    if cur in groups and s.strip():
+        out.append(s)
+print("\n".join(out).strip())
+PY
+}
+
+cmd_export() {
+  local stamp out work
+  stamp=$(date +%Y%m%d-%H%M)
+  out="$HOME/chromeoslike-export-$stamp.tar.gz"
+  work=$(mktemp -d); trap 'rm -rf "$work"' RETURN
+  local d="$work/chromeoslike-export-$stamp"; mkdir -p "$d"
+
+  cmd_dump > "$d/layout-dump.js"
+
+  {
+    echo "# kdeglobals"
+    extract_groups "$XDG_CONFIG/kdeglobals" "[General]" "[KDE]" "[Icons]" "[WM]"
+    echo; echo "# plasmarc"
+    extract_groups "$XDG_CONFIG/plasmarc" "[Theme]"
+    echo; echo "# kcminputrc"
+    extract_groups "$XDG_CONFIG/kcminputrc" "[Mouse]"
+    echo; echo "# kwinrc"
+    extract_groups "$XDG_CONFIG/kwinrc" "[org.kde.kdecoration2]" "[TabBox]" "[Windows]"
+    echo; echo "# ksplashrc"
+    extract_groups "$XDG_CONFIG/ksplashrc" "[KSplash]"
+  } > "$d/appearance.ini"
+
+  {
+    echo "date: $(date -Iseconds)"
+    echo "plasmashell: $(plasmashell --version 2>/dev/null || echo '?')"
+    rpm-ostree status --booted 2>/dev/null | sed -n '1,4p' || true
+    echo; echo "fonts:"
+    fc-match -f '  sans:ja  -> %{family[0]}\n' 'sans-serif:lang=ja' 2>/dev/null || true
+    fc-list : family 2>/dev/null | grep -iE 'roboto|noto sans cjk' | sort -u | sed 's/^/  /' || true
+  } > "$d/env.txt"
+
+  # ホームディレクトリのパス(ユーザー名)が入っていたら置き換える
+  sed -i "s#$HOME#~#g" "$d"/*
+
+  tar -czf "$out" -C "$work" "$(basename "$d")"
+  echo "書き出しました: $out"
+  echo "中身(送る前に目を通してください):"
+  tar -tzf "$out"
+}
+
+case "${1:-}" in
+  deps)   cmd_deps ;;
+  link)   cmd_link ;;
+  unlink) cmd_unlink ;;
+  apply)  cmd_apply ;;
+  dump)   cmd_dump ;;
+  export) cmd_export ;;
+  *) sed -n '2,11p' "$0"; exit 1 ;;
+esac

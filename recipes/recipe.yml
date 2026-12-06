@@ -21,6 +21,13 @@ modules:
   #       - fcitx5-configtool
   #       - kcm-fcitx5
 
+  # --- フォント ---
+  # Roboto(欧文 UI 用)。日本語は Noto Sans CJK JP(ベースに入っているはず。VM で fc-list で要確認)
+  - type: dnf
+    install:
+      packages:
+        - google-roboto-fonts
+
   # --- systemd(起動の高速化) ---
   - type: systemd
     system:

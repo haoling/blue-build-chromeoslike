@@ -1,0 +1,31 @@
+# 見た目のデフォルト(叩き台)。段階1で VM の設定から取り直す。
+# ChromeOS / ChromeOSLight / __aurorae__svg__ChromeOS は vinceliuice/ChromeOS-kde 側のテーマ名。
+# まだイメージには入っていないので、VM では scripts/theme-dev.sh deps でユーザー領域に入れて試す。
+# 入っていない項目は適用時に無視される(はず。未確認)。
+
+[kdeglobals][General]
+ColorScheme=ChromeOSLight
+
+[kdeglobals][Icons]
+Theme=Tela
+
+[kdeglobals][KDE]
+widgetStyle=Breeze
+
+[kcminputrc][Mouse]
+cursorTheme=breeze_cursors
+
+[kwinrc][WindowSwitcher]
+LayoutName=org.kde.breeze.desktop
+
+[kwinrc][DesktopSwitcher]
+LayoutName=org.kde.breeze.desktop
+
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__ChromeOS-light
+ButtonsOnLeft=
+ButtonsOnRight=IAX
+
+[plasmarc][Theme]
+name=ChromeOS-light
