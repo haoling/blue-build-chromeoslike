@@ -67,7 +67,7 @@ GitHub へのログインは要らない(public なので読むだけならト�
 - `apply` は `plasma-apply-lookandfeel --apply jp.fei-yen.chromeoslike --resetLayout`。今のパネルは消えて叩き台の配置になる
 - `link` はシンボリックリンクなので、リポジトリのファイルを書き換えて `apply` し直せばすぐ試せる
 - ChromeOS-kde の `install.sh` は upstream のグローバルテーマ(「ChromeOS」という名前のもの)と壁紙も `~/.local` に入れる。VM で試す分には問題ないけど、**イメージには入れない**(名前の決まりと、壁紙の出どころが確認できていないため)
-- ChromeOS-kde のライト版は、ログアウト画面など暗い背景に重ねる部分(Complementary)の文字が濃い灰色で読めない。`deps` の中で Breeze と同じ「暗い背景・白い文字」に直している(`./scripts/theme-dev.sh fix-colors` で単独でも実行できる)。イメージに入れるときも同じ直しが要る
+- ChromeOS-kde のライト版は、ログアウト画面など暗い背景に重ねる部分(Complementary)の文字が濃い灰色で読めない。`deps` の中で Breeze と同じ「暗い背景・白い文字」に直している(`./scripts/theme-dev.sh fix` で単独でも実行できる。メニューの半透明もここで直す)。イメージに入れるときも同じ直しが要る
 - 叩き台の `contents/defaults` は Kvantum を使わない設定(`widgetStyle=Breeze`)。Kvantum を入れるかは未決なので、まず無しで見る
 
 確認ポイント: 下に幅いっぱいのパネル、左にランチャー、中央に Chrome と Parsec、右にトレイと「12月6日 9:15」形式の時計。効いていない項目があったらメモしておく(Plasma 6.8 で全部効くかは未確認)。
@@ -162,7 +162,19 @@ git pull
 - `/usr` にあるもの(Breeze ダーク、Breeze トワイライトなど)はイメージ側で消す。段階3でレシピに入れる
 - **Breeze(`org.kde.breeze.desktop`)だけは消せない。** Plasma は、グローバルテーマに入っていない部品(起動スプラッシュなど)を Breeze から借りる作りになっているため(plasma-workspace のソースで確認)。なので一覧は「ChromeOS-like」「ChromeOS-like Dark」「Breeze」の3つになる見込み
 
-VM で今何が入っているかは `ls /usr/share/plasma/look-and-feel/` で見られる。
+VM(2026-12-06)で `/usr/share/plasma/look-and-feel/` に入っていたもの:
+
+| ID | どうする |
+|---|---|
+| `jp.fei-yen.chromeoslike` | 残す(このリポジトリのもの) |
+| `org.kde.breeze.desktop` | 残す(フォールバック先) |
+| `org.kde.breezedark.desktop` / `org.kde.breezetwilight.desktop` | 段階3で消す |
+| `org.fedoraproject.fedora.desktop` / `fedoralight` / `fedoradark` | 段階3で消す。どのパッケージが入れているかは未確認(`rpm -qf` で調べてから、パッケージごと外すかファイルを消すか決める) |
+
+### メニューの半透明をやめる
+
+ChromeOS-kde のメニューやポップアップ(ランチャー、トレイ、時計のカレンダーなど)の背景は 75〜80% の半透明で、後ろのウィンドウが透けて読みにくい。
+`deps`(または `./scripts/theme-dev.sh fix`)で、背景の塗りを不透明にしている。シェルフ(パネル)自体は半透明のまま。
 
 ## 戻し方
 

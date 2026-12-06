@@ -3,7 +3,7 @@
 # VM の中で、普段のユーザーで実行する。sudo は使わない(全部 ~/.local に入れる)。
 #
 #   ./scripts/theme-dev.sh deps     ChromeOS-kde と Tela アイコンを ~/.local に入れる
-#   ./scripts/theme-dev.sh fix-colors  ライト版のログアウト画面などの文字色を直す(deps でも実行される)
+#   ./scripts/theme-dev.sh fix      ChromeOS-kde の直し(ログアウト画面の文字色、メニューの半透明)。deps でも実行される
 #   ./scripts/theme-dev.sh link     リポジトリのグローバルテーマ(ライト・ダーク)を ~/.local にリンクする
 #   ./scripts/theme-dev.sh apply [dark]  グローバルテーマを適用し、パネル配置もリセットする(省略時はライト)
 #   ./scripts/theme-dev.sh auto     ライト/ダークの自動切り替えをこのテーマの組み合わせにする
@@ -46,6 +46,7 @@ cmd_deps() {
          "${XDG_CONFIG}"/Kvantum/ChromeOS*
 
   fix_complementary
+  make_opaque
 
   echo "== Tela アイコン ($TELA_REV) =="
   fetch vinceliuice/Tela-icon-theme "$TELA_REV" "$work/tela"
@@ -94,6 +95,55 @@ PY
   done
   # Plasma のテーマのキャッシュを消す(次のログインで作り直される)
   rm -f "$HOME"/.cache/plasma_theme_ChromeOS*.kcache "$HOME"/.cache/plasma-svgelements-ChromeOS* 2>/dev/null || true
+}
+
+# ChromeOS-kde のメニューやポップアップ(dialogs/background、tooltip)は背景が 75〜80% の半透明。
+# 後ろが透けて読みにくいので、背景の塗り(id="center" と同じ色の部分)を不透明にする。
+make_opaque() {
+  local t files=()
+  for t in ChromeOS ChromeOS-light; do
+    local d="$HOME/.local/share/plasma/desktoptheme/$t"
+    [[ -d "$d" ]] || continue
+    while IFS= read -r -d '' f; do files+=("$f"); done < <(find "$d" \( -path '*dialogs/background.svgz' -o -path '*widgets/tooltip.svg' \) -print0)
+  done
+  [[ ${#files[@]} -gt 0 ]] || return 0
+  python3 -I - "${files[@]}" <<'PY'
+import gzip, re, sys
+def fix(path):
+    gz = path.endswith(".svgz")
+    raw = gzip.open(path).read() if gz else open(path, "rb").read()
+    d = raw.decode("utf-8")
+    m = re.search(r'<(?:rect|path)\b[^>]*\bid="center"[^>]*>', d)
+    if not m:
+        return 0
+    fm = re.search(r'fill:(#[0-9a-fA-F]{6})', m.group(0))
+    if not fm:
+        return 0
+    fill = fm.group(1).lower()
+    n = 0
+    def rep(t):
+        nonlocal n
+        tag = t.group(0)
+        if ("fill:" + fill) not in tag.lower():
+            return tag
+        new = re.sub(r'(?<![-\w])opacity:0?\.\d+', 'opacity:1', tag)
+        if new != tag:
+            n += 1
+        return new
+    d2 = re.sub(r'<(?:rect|path)\b[^>]*>', rep, d)
+    if n:
+        data = d2.encode("utf-8")
+        if gz:
+            with gzip.open(path, "wb") as f: f.write(data)
+        else:
+            open(path, "wb").write(data)
+    return n
+for p in sys.argv[1:]:
+    n = fix(p)
+    if n:
+        print("  不透明にしました:", p, f"({n}か所)")
+PY
+  echo "メニューとツールチップの背景を不透明にしました"
 }
 
 cmd_link() {
@@ -213,7 +263,7 @@ cmd_export() {
 
 case "${1:-}" in
   deps)   cmd_deps ;;
-  fix-colors) fix_complementary ;;
+  fix|fix-colors) fix_complementary; make_opaque ;;
   link)   cmd_link ;;
   unlink) cmd_unlink ;;
   apply)  cmd_apply "${2:-}" ;;
