@@ -1,0 +1,29 @@
+# 見た目のデフォルト(ダーク版)。ライト版(jp.fei-yen.chromeoslike)と対になる。
+# ChromeOSDark / ChromeOS / __aurorae__svg__ChromeOS-dark は vinceliuice/ChromeOS-kde 側のテーマ名。
+
+[kdeglobals][General]
+ColorScheme=ChromeOSDark
+
+[kdeglobals][Icons]
+Theme=Tela-dark
+
+[kdeglobals][KDE]
+widgetStyle=Breeze
+
+[kcminputrc][Mouse]
+cursorTheme=breeze_cursors
+
+[kwinrc][WindowSwitcher]
+LayoutName=org.kde.breeze.desktop
+
+[kwinrc][DesktopSwitcher]
+LayoutName=org.kde.breeze.desktop
+
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__ChromeOS-dark
+ButtonsOnLeft=
+ButtonsOnRight=IAX
+
+[plasmarc][Theme]
+name=ChromeOS
