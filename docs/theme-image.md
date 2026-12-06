@@ -22,13 +22,12 @@ Plasma はログインのたびに(`startplasma`)、`kdeglobals` の `[KDE] Look
 `AutomaticLookAndFeel=true` のときは、時間帯でライト(`DefaultLightLookAndFeel`)とダーク(`DefaultDarkLookAndFeel`)のどちらかが選ばれる。ただし初回ログインはまだ切り替えの記録(`~/.local/state/lookandfeelautoswitcherstaterc`)が無いので、まず `LookAndFeelPackage`(ライト版)がパネル配置ごと当たり、夜ならログイン後に自動切り替えがダーク版に変える。
 (plasma-workspace の [startplasma.cpp](https://github.com/KDE/plasma-workspace/blob/master/startkde/startplasma.cpp) で確認。master のソースなので、Plasma 6.8 でも同じかは未確認だけど、この仕組み自体は 5.x の頃からある)
 
-`kdeglobals` は `/etc/xdg/kdeglobals` に書く。ただし Fedora の `kde-settings` は自分のプロファイル(`/usr/share/kde-settings/kde-profile/default/xdg/`)を `/etc/xdg` より**前に**読ませていて、そこで Fedora のテーマを指定しているらしい([tunaOS のスクリプトのコメント](https://github.com/tuna-os/tunaOS/blob/3db883e615f6ac3d7d5e8a827065a8ed3a93a1e4/build_scripts/desktop/kde-set-look-and-feel.sh)より。Fedora のソースは直接は確認できていない)。なので、そのファイルがあればそちらにも同じキーを書いている。
+`kdeglobals` は `/etc/xdg/kdeglobals` に書く。Fedora の `kde-settings` も自分のプロファイル(`/usr/share/kde-settings/kde-profile/default/xdg/`)に `kdeglobals` を持っていて、`XDG_CONFIG_DIRS` に足している。VM(2026-12-06)では `XDG_CONFIG_DIRS=~/.config/kdedefaults:/etc/xdg:/usr/share/kde-settings/kde-profile/default/xdg` で、`/etc/xdg` が先なのでこちらが勝つ。プロファイルの方が先になる環境もあるという話([tunaOS のスクリプトのコメント](https://github.com/tuna-os/tunaOS/blob/3db883e615f6ac3d7d5e8a827065a8ed3a93a1e4/build_scripts/desktop/kde-set-look-and-feel.sh))があるので、念のためプロファイル側にも同じキーを書いている。
 
 ### Fedora のグローバルテーマはどのパッケージか
 
-`org.fedoraproject.fedora*.desktop` の3つは `kde-settings-plasma` が入れている([Fedora Packages](https://packages.fedoraproject.org/pkgs/kde-settings/kde-settings-plasma/fedora-rawhide.html) のファイル一覧より)。このパッケージは `ssh-agent` の起動スクリプトなども持っているので、パッケージごとは外さずにディレクトリだけ消している。
-Breeze ダーク / トワイライトは `plasma-workspace` 側(Plasma 本体)なので、こちらもディレクトリだけ消す。
-VM で `rpm -qf` を実行すると本当の持ち主が分かる(手順2で確認する)。
+`org.fedoraproject.fedora*.desktop` の3つは `plasma-lookandfeel-fedora`(plasma-workspace のサブパッケージ)が入れている(VM で `rpm -qf` で確認、6.8.4-1.fc45)。今はディレクトリだけ消している。パッケージごと外せるかは、他のパッケージが依存していないか未確認なので見送り。
+Breeze・Breeze ダーク・Breeze トワイライトは `plasma-workspace`(Plasma 本体)なので、ダーク / トワイライトはディレクトリだけ消す。
 
 ## 手順
 

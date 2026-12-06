@@ -220,9 +220,9 @@ set_lnf_keys() {
 cmd_defaults() {
   local with_etc=1 f
   [[ "${1:-}" == --no-etc ]] && with_etc=0
-  # Fedora の kde-settings は XDG_CONFIG_DIRS で自分のプロファイルを /etc/xdg より前に置き、
-  # そこの kdeglobals で LookAndFeelPackage=org.fedoraproject.fedora.desktop を指定している(らしい)。
-  # なので /etc/xdg だけでなく、そちらにも書く。
+  # Fedora の kde-settings は自分のプロファイル(下の xdg/)も XDG_CONFIG_DIRS に足している。
+  # VM(2026-12-06)では /etc/xdg の方が前で、/etc/xdg/kdeglobals が勝つ。
+  # 環境によって順番が逆になるという話もあるので、念のためプロファイル側にも同じキーを書く。
   for f in /usr/share/kde-settings/kde-profile/default/xdg/kdeglobals \
            /usr/share/kde-settings/kde-profile/default/share/xdg/kdeglobals; do
     [[ -f "$f" ]] && set_lnf_keys "$f"

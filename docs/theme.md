@@ -169,7 +169,7 @@ VM(2026-12-06)で `/usr/share/plasma/look-and-feel/` に入っていたもの:
 | `jp.fei-yen.chromeoslike` | 残す(このリポジトリのもの) |
 | `org.kde.breeze.desktop` | 残す(フォールバック先) |
 | `org.kde.breezedark.desktop` / `org.kde.breezetwilight.desktop` | イメージで消す(段階2) |
-| `org.fedoraproject.fedora.desktop` / `fedoralight` / `fedoradark` | イメージで消す(段階2)。`kde-settings-plasma` のファイル。パッケージごとは外さずディレクトリだけ消す |
+| `org.fedoraproject.fedora.desktop` / `fedoralight` / `fedoradark` | イメージで消す(段階2)。`plasma-lookandfeel-fedora` のファイル(VM で確認)。ディレクトリだけ消す |
 
 ### メニューの半透明をやめる
 
