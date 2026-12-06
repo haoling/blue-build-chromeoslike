@@ -34,6 +34,13 @@ modules:
         - fcitx5-configtool
         - kcm-fcitx5          # システム設定の中の Fcitx 5 設定画面
 
+  # Firefox を外す(ブラウザは Flatpak の Chrome。既定のブラウザも Chrome にしている)
+  - type: dnf
+    remove:
+      packages:
+        - firefox
+        - firefox-langpacks
+
   # --- フォント ---
   # Roboto(欧文 UI 用)。日本語は Noto Sans CJK JP(ベースに入っているはず。VM で fc-list で要確認)
   - type: dnf
