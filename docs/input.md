@@ -6,7 +6,7 @@
 
 | 項目 | どこで | 中身 |
 |---|---|---|
-| Fcitx5 + Mozc | `recipes/recipe.yml`(dnf) | fcitx5 / fcitx5-mozc / fcitx5-gtk / fcitx5-qt / fcitx5-configtool / kcm-fcitx5。弱い依存は入れない |
+| Fcitx5 + Mozc | `recipes/recipe.yml`(dnf) | fcitx5 / fcitx5-mozc / fcitx5-gtk / fcitx5-qt6 / fcitx5-configtool / kcm-fcitx5。弱い依存は入れない。fcitx5-qt(メタパッケージ)は fcitx5-qt5 → qt5-qtbase-gui を引き、それをきっかけに plasma-integration-qt5 → kf5-* 一式が入って 83個 197MiB になる(VM で確認)ので使わない |
 | 仮想キーボード = Fcitx 5 | `files/scripts/chromeoslike-desktop.sh input` | `/etc/xdg/kwinrc` `[Wayland] InputMethod=/usr/share/applications/org.fcitx.Fcitx5.desktop` |
 | 入力メソッドの初期値 | `files/system/etc/xdg/fcitx5/profile` | 日本語キーボード + Mozc(既定は Mozc) |
 | XWayland アプリ用 | `files/system/etc/environment.d/90-fcitx5.conf` | `XMODIFIERS=@im=fcitx`(GTK_IM_MODULE / QT_IM_MODULE は設定しない) |
