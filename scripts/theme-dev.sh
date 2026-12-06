@@ -3,6 +3,7 @@
 # VM の中で、普段のユーザーで実行する。sudo は使わない(全部 ~/.local に入れる)。
 #
 #   ./scripts/theme-dev.sh deps     ChromeOS-kde と Tela アイコンを ~/.local に入れる
+#   ./scripts/theme-dev.sh fix-colors  ライト版のログアウト画面などの文字色を直す(deps でも実行される)
 #   ./scripts/theme-dev.sh link     リポジトリのグローバルテーマを ~/.local にリンクする
 #   ./scripts/theme-dev.sh apply    グローバルテーマを適用し、パネル配置もリセットする
 #   ./scripts/theme-dev.sh dump     今のパネル配置を JS で標準出力に出す
@@ -37,6 +38,8 @@ cmd_deps() {
   mkdir -p "$HOME/.local/share/plasma/layout-templates"
   (cd "$work/chromeos-kde" && ./install.sh)
 
+  fix_complementary
+
   echo "== Tela アイコン ($TELA_REV) =="
   fetch vinceliuice/Tela-icon-theme "$TELA_REV" "$work/tela"
   (cd "$work/tela" && ./install.sh)   # 標準色。~/.local/share/icons/Tela{,-light,-dark}
@@ -47,6 +50,43 @@ cmd_deps() {
         "$HOME"/.local/share/aurorae/themes/ChromeOS* \
         "$HOME"/.local/share/color-schemes/ChromeOS* \
         "$HOME"/.local/share/icons/Tela* 2>/dev/null || true
+}
+
+# ChromeOS-kde のライト版は [Colors:Complementary](ログアウト画面など、暗い背景に重ねる部分の色)が
+# 「白背景・濃い灰色の文字」になっていて、ログアウト画面の文字が暗い背景に沈んで読めない。
+# Breeze と同じく「暗い背景・白い文字」に差し替える(アクセント色は ChromeOS-kde の青のまま)。
+COMPLEMENTARY='[Colors:Complementary]
+BackgroundAlternate=27,30,32
+BackgroundNormal=42,46,50
+DecorationFocus=66,133,244
+DecorationHover=66,133,244
+ForegroundActive=66,133,244
+ForegroundInactive=161,169,177
+ForegroundLink=138,180,248
+ForegroundNegative=218,68,83
+ForegroundNeutral=246,116,0
+ForegroundNormal=252,252,252
+ForegroundPositive=39,174,96
+ForegroundVisited=155,89,182'
+
+fix_complementary() {
+  local f
+  for f in "$HOME/.local/share/color-schemes/ChromeOSLight.colors" \
+           "$HOME/.local/share/plasma/desktoptheme/ChromeOS-light/colors"; do
+    [[ -f "$f" ]] || continue
+    COMPLEMENTARY="$COMPLEMENTARY" python3 - "$f" <<'PY'
+import os, re, sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+new = os.environ["COMPLEMENTARY"].strip() + "\n"
+pat = re.compile(r"^\[Colors:Complementary\]\n(?:(?!\[).*\n?)*", re.M)
+text = pat.sub(lambda m: new + "\n", text, count=1) if pat.search(text) else text.rstrip("\n") + "\n\n" + new
+open(path, "w", encoding="utf-8").write(text)
+PY
+    echo "Complementary の色を直しました: $f"
+  done
+  # Plasma のテーマのキャッシュを消す(次のログインで作り直される)
+  rm -f "$HOME"/.cache/plasma_theme_ChromeOS*.kcache "$HOME"/.cache/plasma-svgelements-ChromeOS* 2>/dev/null || true
 }
 
 cmd_link() {
@@ -146,10 +186,11 @@ cmd_export() {
 
 case "${1:-}" in
   deps)   cmd_deps ;;
+  fix-colors) fix_complementary ;;
   link)   cmd_link ;;
   unlink) cmd_unlink ;;
   apply)  cmd_apply ;;
   dump)   cmd_dump ;;
   export) cmd_export ;;
-  *) sed -n '2,11p' "$0"; exit 1 ;;
+  *) sed -n '2,12p' "$0"; exit 1 ;;
 esac

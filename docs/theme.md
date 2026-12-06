@@ -67,6 +67,7 @@ GitHub へのログインは要らない(public なので読むだけならト�
 - `apply` は `plasma-apply-lookandfeel --apply jp.fei-yen.chromeoslike --resetLayout`。今のパネルは消えて叩き台の配置になる
 - `link` はシンボリックリンクなので、リポジトリのファイルを書き換えて `apply` し直せばすぐ試せる
 - ChromeOS-kde の `install.sh` は upstream のグローバルテーマ(「ChromeOS」という名前のもの)と壁紙も `~/.local` に入れる。VM で試す分には問題ないけど、**イメージには入れない**(名前の決まりと、壁紙の出どころが確認できていないため)
+- ChromeOS-kde のライト版は、ログアウト画面など暗い背景に重ねる部分(Complementary)の文字が濃い灰色で読めない。`deps` の中で Breeze と同じ「暗い背景・白い文字」に直している(`./scripts/theme-dev.sh fix-colors` で単独でも実行できる)。イメージに入れるときも同じ直しが要る
 - 叩き台の `contents/defaults` は Kvantum を使わない設定(`widgetStyle=Breeze`)。Kvantum を入れるかは未決なので、まず無しで見る
 
 確認ポイント: 下に幅いっぱいのパネル、左にランチャー、中央に Chrome と Parsec、右にトレイと「12月6日 9:15」形式の時計。効いていない項目があったらメモしておく(Plasma 6.8 で全部効くかは未確認)。
