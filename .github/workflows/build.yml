@@ -41,3 +41,9 @@ jobs:
 
           # enabled by default, disable if your image is small and you want faster builds
           maximize_build_space: true
+
+          # 更新のダウンロード量を減らす(docs/update-size.md)。
+          # rpm-ostree compose build-chunked-oci でパッケージ単位にレイヤーを分け直す。
+          # 前回のビルドを基準にするので、変わっていないパッケージのレイヤーはそのまま使い回される。
+          # rechunk(hhd-dev/rechunk)は将来廃止予定なので使わない
+          build_chunked_oci: true

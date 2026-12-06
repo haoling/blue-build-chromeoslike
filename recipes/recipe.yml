@@ -7,7 +7,12 @@ description: ChromeOS-like Fedora Kinoite image for LIFEBOOK U938/S
 # ベース:Universal Blue の kinoite-main(素の Kinoite + コーデック・intel-media-driver 等)
 # 素の Kinoite にするなら quay.io/fedora-ostree-desktops/kinoite に差し替える
 base-image: ghcr.io/ublue-os/kinoite-main
-image-version: 45             # Fedora 45 に固定(latest だとメジャー更新で勝手に上がる)
+# ベースは日付タグで固定する(docs/update-size.md)。
+# kinoite-main:45 は毎日作り直されて 1.4〜1.9 GiB 入れ替わるので、毎日の更新が重くなる。
+# ublue の kinoite-main には stable(週1)タグが無いので、日付タグ 45-YYYYMMDD を手で上げる。
+# 上げる目安は週1回か、セキュリティ更新が欲しいとき。タグの一覧:
+#   https://github.com/ublue-os/main/pkgs/container/kinoite-main
+image-version: 45-20261206
 
 modules:
   # --- パッケージ(レイヤリング) ---
