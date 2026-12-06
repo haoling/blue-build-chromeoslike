@@ -41,10 +41,3 @@ jobs:
 
           # enabled by default, disable if your image is small and you want faster builds
           maximize_build_space: true
-
-          # 更新のダウンロードを小さくするため、rpm-ostree compose build-chunked-oci でレイヤーを組み直す。
-          # パッケージ単位でレイヤーが分かれるので、変わっていないパッケージのレイヤーは前回と同じになり、
-          # bootc upgrade で落とし直さずに済む(はず。効果は切り替え後の2回目の更新で要確認)。
-          # 切り替えた直後の1回だけは、レイヤーの分け方が変わるのでほぼ全部ダウンロードになる。
-          # ビルドは遅くなる。うまくいかなければこの行を消せば元に戻る
-          build_chunked_oci: true
