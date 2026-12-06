@@ -1,0 +1,11 @@
+# ログインしたら Chrome(Flatpak)を開く(ChromeOS 風の使い心地)。
+# 止めたいときは「システム設定」→「自動起動」で無効にする(~/.config/autostart に Hidden=true の上書きができる)
+[Desktop Entry]
+Type=Application
+Name=Google Chrome
+Comment=ログイン時に Chrome を開く
+Icon=com.google.Chrome
+Exec=/usr/bin/flatpak run com.google.Chrome
+TryExec=/usr/bin/flatpak
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
