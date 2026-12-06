@@ -241,6 +241,13 @@ cmd_export() {
     extract_groups "$XDG_CONFIG/kwinrc" "[org.kde.kdecoration2]" "[TabBox]" "[Windows]"
     echo; echo "# ksplashrc"
     extract_groups "$XDG_CONFIG/ksplashrc" "[KSplash]"
+    # グローバルテーマが入れた値は ~/.config/kdedefaults/ 側に書かれる(ユーザー設定と同じ値なら上には出ない)
+    echo; echo "# kdedefaults/kdeglobals"
+    extract_groups "$XDG_CONFIG/kdedefaults/kdeglobals" "[General]" "[KDE]" "[Icons]" "[WM]"
+    echo; echo "# kdedefaults/plasmarc"
+    extract_groups "$XDG_CONFIG/kdedefaults/plasmarc" "[Theme]"
+    echo; echo "# kdedefaults/kwinrc"
+    extract_groups "$XDG_CONFIG/kdedefaults/kwinrc" "[org.kde.kdecoration2]"
   } > "$d/appearance.ini"
 
   {
