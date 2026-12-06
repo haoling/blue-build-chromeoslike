@@ -7,13 +7,14 @@
 
 ## イメージで何をしているか
 
-ビルド時に `files/scripts/chromeoslike-theme.sh`(レシピの `type: script`)が次の3つをやる。VM での確認も同じスクリプトを使う。
+ビルド時に `files/scripts/chromeoslike-theme.sh`(レシピの `type: script`)が次のことをやる。VM での確認も同じスクリプトを使う。
 
 | やること | 中身 |
 |---|---|
 | 素材を入れる(`assets`) | [ChromeOS-kde](https://github.com/vinceliuice/ChromeOS-kde) の配色・Plasma スタイル・ウィンドウ装飾と、[Tela アイコン](https://github.com/vinceliuice/Tela-icon-theme)(標準色の Tela / Tela-light / Tela-dark)を `/usr/share` に入れる。どちらも**コミットで固定**(スクリプトの先頭)。upstream のグローバルテーマ(名前が「ChromeOS」)・壁紙・Kvantum・SDDM テーマは入れない |
 | 直す(`fix`、`assets` の中で実行) | ライト版のログアウト画面の文字色(Complementary)を Breeze 風に、メニューとツールチップの背景を不透明に。段階1の `theme-dev.sh fix` と同じ直し |
 | デフォルトにする(`defaults`) | `kdeglobals` の `[KDE]` に `LookAndFeelPackage=jp.fei-yen.chromeoslike`、`DefaultLightLookAndFeel` / `DefaultDarkLookAndFeel`、`AutomaticLookAndFeel=true` を書く |
+| ランチャーのお気に入り(`favorites`) | `/etc/xdg/kicker-extra-favoritesrc` に Chrome・Parsec・Packet・Dolphin・システム設定の順で書く(`IgnoreDefaults=true`)。Fedora の初期値は先頭が Firefox。新規ユーザーにだけ効く |
 | 消す(`prune`) | Breeze ダーク・Breeze トワイライト・Fedora の3つ(`org.fedoraproject.fedora*.desktop`)。Breeze はフォールバック先なので残す |
 
 ### なぜこれで初回ログインの見た目が変わるのか
@@ -126,6 +127,7 @@ sudo passwd themetest           # パスワードを2回。テスト用なので
 - [ ] 「システム設定」→「色とテーマ」→「グローバルテーマ」の一覧が「ChromeOS-like」「ChromeOS-like Dark」「Breeze」の3つ
 - [ ] 同じ画面の「ライト/ダークの自動切り替え」が ChromeOS-like / ChromeOS-like Dark になっている
 - [ ] 日本語が豆腐(□)にならずに表示される
+- [ ] ランチャーを開いたときのお気に入りが Chrome・Parsec・Packet・Dolphin・システム設定の順(Firefox が無い)
 
 Konsole で、どのテーマが当たったかを確認する:
 
