@@ -92,7 +92,7 @@ cmd_check() {
   echo "== /etc/xdg/kdeglobals の BrowserApplication"
   grep -n '^BrowserApplication' /etc/xdg/kdeglobals 2>/dev/null | sed 's/^/  /' || echo "  (なし)"
   echo "== パッケージ"
-  rpm -q fcitx5 fcitx5-mozc fcitx5-gtk fcitx5-qt6 fcitx5-configtool kcm-fcitx5 fcitx5-autostart qt5-qtbase 2>&1 | sed 's/^/  /' || true
+  rpm -q fcitx5 fcitx5-mozc fcitx5-gtk fcitx5-qt fcitx5-configtool kcm-fcitx5 fcitx5-autostart qt5-qtbase 2>&1 | sed 's/^/  /' || true
 }
 
 case "${1:-all}" in

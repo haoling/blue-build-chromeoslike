@@ -19,6 +19,8 @@ modules:
   # 日本語入力: Fcitx5 + Mozc(レイヤリング。docs/input.md)
   # ublue main は fcitx5 を同梱しないので、ここで入れる。
   # 起動は KDE の「仮想キーボード」で Fcitx 5 を選ぶ方式(/etc/xdg/kwinrc を chromeoslike-desktop.sh で設定)。
+  # 容量: 全部で約 200MiB(ダウンロード約 64MiB)。大半は Qt5/KF5 で、fcitx5-mozc(Mozc の設定ツール)が Qt5 を
+  # 必要とし、Qt5 があると Fedora の決まりで plasma-integration-qt5 → kf5-* も入るため。避けられない(VM で確認)
   # 弱い依存は入れない: fcitx5-autostart などが入ると GTK_IM_MODULE / QT_IM_MODULE が
   # 全体に設定されて、KDE Wayland では逆に不具合の元になる(fcitx 公式 wiki)
   - type: dnf
@@ -28,7 +30,7 @@ modules:
         - fcitx5
         - fcitx5-mozc
         - fcitx5-gtk          # XWayland の GTK アプリ用
-        - fcitx5-qt6          # Qt6 アプリ用。fcitx5-qt(Qt5 版込み)にすると Qt5/KF5 一式 約150MiB が付いてくる
+        - fcitx5-qt           # Qt アプリ用(Qt5 版 + Qt6 版)
         - fcitx5-configtool
         - kcm-fcitx5          # システム設定の中の Fcitx 5 設定画面
 
