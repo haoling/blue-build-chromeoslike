@@ -134,10 +134,40 @@ Plasma 6.6 から、「システム設定」→「グローバルテーマ」で
 
 📸 **`T4 書き出し済み 段階1完了`** — 段階2(`sudo bootc usr-overlay` → `sync.sh`)の出発点
 
+## 5. ライト版とダーク版、自動切り替え
+
+グローバルテーマは2つある。パネルの配置は同じで、色だけ違う。
+
+| ID | 表示名 | 配色 | Plasma スタイル | アイコン | タイトルバー |
+|---|---|---|---|---|---|
+| `jp.fei-yen.chromeoslike` | ChromeOS-like | ChromeOSLight | ChromeOS-light(明るいシェルフ) | Tela | ChromeOS-light |
+| `jp.fei-yen.chromeoslike-dark` | ChromeOS-like Dark | ChromeOSDark | ChromeOS(暗いシェルフ) | Tela-dark | ChromeOS-dark |
+
+ChromeOS は、ライトモードではシェルフも明るく、ダークモードではシェルフも暗い。それに合わせて組み合わせた。
+
+```bash
+git pull
+./scripts/theme-dev.sh deps        # もう一度実行すると、upstream の「ChromeOS」グローバルテーマと壁紙を消す
+./scripts/theme-dev.sh link        # ライト・ダークの両方をリンク
+./scripts/theme-dev.sh apply dark  # ダーク版を見る(パネルも作り直される)
+./scripts/theme-dev.sh apply       # ライト版に戻す
+./scripts/theme-dev.sh auto        # 自動切り替え(昼=ライト、夜=ダーク)をこの2つにする。ログインし直すと反映
+```
+
+### 選択肢を「ChromeOS-like」の2つに絞る
+
+「システム設定」→「グローバルテーマ」に並ぶのは、`/usr/share/plasma/look-and-feel/` と `~/.local/share/plasma/look-and-feel/` の中身。
+
+- `~/.local` にある upstream のもの(`com.github.vinceliuice.ChromeOS*`)は `deps` で消える
+- `/usr` にあるもの(Breeze ダーク、Breeze トワイライトなど)はイメージ側で消す。段階3でレシピに入れる
+- **Breeze(`org.kde.breeze.desktop`)だけは消せない。** Plasma は、グローバルテーマに入っていない部品(起動スプラッシュなど)を Breeze から借りる作りになっているため(plasma-workspace のソースで確認)。なので一覧は「ChromeOS-like」「ChromeOS-like Dark」「Breeze」の3つになる見込み
+
+VM で今何が入っているかは `ls /usr/share/plasma/look-and-feel/` で見られる。
+
 ## 戻し方
 
 - 叩き台を当てる前に戻す: スナップショット `A2` / `B2` に戻す
-- スナップショットを使わずに: `./scripts/theme-dev.sh unlink` → 「システム設定」→「グローバルテーマ」で Breeze を選んで「デスクトップとウィンドウのレイアウト」にもチェックを入れて適用
+- スナップショットを使わずに: `./scripts/theme-dev.sh unlink`(ライト・ダークの両方を外す) → 「システム設定」→「グローバルテーマ」で Breeze を選んで「デスクトップとウィンドウのレイアウト」にもチェックを入れて適用
 
 ## 段階2に向けて(まだやらない)
 

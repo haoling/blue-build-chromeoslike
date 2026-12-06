@@ -4,8 +4,9 @@
 #
 #   ./scripts/theme-dev.sh deps     ChromeOS-kde と Tela アイコンを ~/.local に入れる
 #   ./scripts/theme-dev.sh fix-colors  ライト版のログアウト画面などの文字色を直す(deps でも実行される)
-#   ./scripts/theme-dev.sh link     リポジトリのグローバルテーマを ~/.local にリンクする
-#   ./scripts/theme-dev.sh apply    グローバルテーマを適用し、パネル配置もリセットする
+#   ./scripts/theme-dev.sh link     リポジトリのグローバルテーマ(ライト・ダーク)を ~/.local にリンクする
+#   ./scripts/theme-dev.sh apply [dark]  グローバルテーマを適用し、パネル配置もリセットする(省略時はライト)
+#   ./scripts/theme-dev.sh auto     ライト/ダークの自動切り替えをこのテーマの組み合わせにする
 #   ./scripts/theme-dev.sh dump     今のパネル配置を JS で標準出力に出す
 #   ./scripts/theme-dev.sh export   作り込んだ結果を ~/chromeoslike-export-日時.tar.gz にまとめる
 #   ./scripts/theme-dev.sh unlink   link を外す
@@ -13,8 +14,9 @@ set -euo pipefail
 
 REPO_DIR=$(cd "$(dirname "$0")/.." && pwd)
 THEME_ID=jp.fei-yen.chromeoslike
-THEME_SRC="$REPO_DIR/files/system/usr/share/plasma/look-and-feel/$THEME_ID"
-THEME_DST="$HOME/.local/share/plasma/look-and-feel/$THEME_ID"
+THEME_ID_DARK=jp.fei-yen.chromeoslike-dark
+LNF_SRC="$REPO_DIR/files/system/usr/share/plasma/look-and-feel"
+LNF_DST="$HOME/.local/share/plasma/look-and-feel"
 XDG_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 
 # 素材のバージョン(2026-12-06 時点の master の先頭。上げるときはここを書き換える)
@@ -37,6 +39,11 @@ cmd_deps() {
   # upstream の install.sh は layout-templates の置き場所を作らないので先に作る
   mkdir -p "$HOME/.local/share/plasma/layout-templates"
   (cd "$work/chromeos-kde" && ./install.sh)
+  # 使わないものは消す: upstream のグローバルテーマ(名前が「ChromeOS」)、壁紙、パネルのテンプレート、Kvantum
+  rm -rf "$LNF_DST"/com.github.vinceliuice.ChromeOS* \
+         "$HOME"/.local/share/wallpapers/ChromeOS* \
+         "$HOME"/.local/share/plasma/layout-templates/org.github.desktop.ChromeOSPanel \
+         "${XDG_CONFIG}"/Kvantum/ChromeOS*
 
   fix_complementary
 
@@ -90,22 +97,42 @@ PY
 }
 
 cmd_link() {
-  [[ -d "$THEME_SRC" ]] || die "$THEME_SRC がありません"
-  mkdir -p "$(dirname "$THEME_DST")"
-  if [[ -e "$THEME_DST" && ! -L "$THEME_DST" ]]; then
-    die "$THEME_DST がリンクではない実体として存在します。中身を確認してから消してください"
-  fi
-  ln -sfn "$THEME_SRC" "$THEME_DST"
-  echo "リンクしました: $THEME_DST -> $THEME_SRC"
-  echo "(イメージ側の /usr/share/plasma/look-and-feel/$THEME_ID より、こちらが優先される)"
+  local id
+  mkdir -p "$LNF_DST"
+  for id in "$THEME_ID" "$THEME_ID_DARK"; do
+    [[ -d "$LNF_SRC/$id" ]] || die "$LNF_SRC/$id がありません"
+    if [[ -e "$LNF_DST/$id" && ! -L "$LNF_DST/$id" ]]; then
+      die "$LNF_DST/$id がリンクではない実体として存在します。中身を確認してから消してください"
+    fi
+    ln -sfn "$LNF_SRC/$id" "$LNF_DST/$id"
+    echo "リンクしました: $LNF_DST/$id -> $LNF_SRC/$id"
+  done
+  echo "(イメージ側の /usr/share/plasma/look-and-feel/ にある同じ ID より、こちらが優先される)"
 }
 
 cmd_unlink() {
-  [[ -L "$THEME_DST" ]] && rm "$THEME_DST" && echo "外しました: $THEME_DST" || echo "リンクはありません"
+  local id
+  for id in "$THEME_ID" "$THEME_ID_DARK"; do
+    [[ -L "$LNF_DST/$id" ]] && rm "$LNF_DST/$id" && echo "外しました: $LNF_DST/$id"
+  done
+  return 0
 }
 
 cmd_apply() {
-  plasma-apply-lookandfeel --apply "$THEME_ID" --resetLayout
+  local id=$THEME_ID
+  [[ "${1:-}" == dark ]] && id=$THEME_ID_DARK
+  # -k: 自動切り替えの設定を勝手にオフにしない
+  plasma-apply-lookandfeel --apply "$id" --resetLayout --keep-auto 2>/dev/null \
+    || plasma-apply-lookandfeel --apply "$id" --resetLayout
+}
+
+cmd_auto() {
+  local kw
+  kw=$(command -v kwriteconfig6 || command -v kwriteconfig5) || die "kwriteconfig6 がありません"
+  "$kw" --file kdeglobals --group KDE --key DefaultLightLookAndFeel "$THEME_ID"
+  "$kw" --file kdeglobals --group KDE --key DefaultDarkLookAndFeel "$THEME_ID_DARK"
+  "$kw" --file kdeglobals --group KDE --key AutomaticLookAndFeel true
+  echo "自動切り替え: ライト=$THEME_ID / ダーク=$THEME_ID_DARK(反映はログインし直してから)"
 }
 
 cmd_dump() {
@@ -189,8 +216,9 @@ case "${1:-}" in
   fix-colors) fix_complementary ;;
   link)   cmd_link ;;
   unlink) cmd_unlink ;;
-  apply)  cmd_apply ;;
+  apply)  cmd_apply "${2:-}" ;;
+  auto)   cmd_auto ;;
   dump)   cmd_dump ;;
   export) cmd_export ;;
-  *) sed -n '2,12p' "$0"; exit 1 ;;
+  *) sed -n '2,13p' "$0"; exit 1 ;;
 esac

@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "haoling"
+            }
+        ],
+        "Description": "ChromeOS-like shelf layout and appearance for KDE Plasma (dark)",
+        "Description[ja]": "ChromeOS 風のシェルフ配置と見た目(ダーク)",
+        "Id": "jp.fei-yen.chromeoslike-dark",
+        "License": "GPL-3.0-or-later",
+        "Name": "ChromeOS-like Dark",
+        "Website": "https://github.com/haoling/blue-build-chromeoslike"
+    },
+    "Keywords": "Desktop;Workspace;Appearance;Look and Feel;",
+    "X-Plasma-APIVersion": "2"
+}
